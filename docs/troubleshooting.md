@@ -127,6 +127,7 @@
 - 상황: `db:migrate`가 `CREATE SCHEMA "drizzle"`에서 FATAL. 연결 문자열은 그대로인데 REST(`<ref>.supabase.co/rest/v1/`)는 401로 정상 응답
 - 원인: 프로젝트 자체는 살아 있지만 pooler(Supavisor) 쪽에 tenant가 아직 안 잡힌 상태. Dashboard에서 프로젝트 상태 확인·복구 직후 발생
 - 해결: Dashboard에서 프로젝트 Healthy 확인 후 잠시 기다렸다 재시도 → 해결. 재시도 후 0029 DDL은 반영됐는데 트래킹 row만 빠진 상태였음 → `information_schema`/`pg_constraint`로 DDL 확인 후 트래킹 수동 INSERT(아래 "Prod 마이그레이션 실패 후..." 절차와 동일)
+- 변형(2026-11-27): `/health`가 `db: error`, 같은 에러 + `<ref>.supabase.co` DNS 자체가 안 풀림 → 무료 티어 7일 미사용 일시정지(로컬 dev 프로젝트, 열흘 미사용). Dashboard에서 Restore → Healthy 뒤 API 재시작
 
 ## NestJS
 
@@ -436,8 +437,8 @@
 ### Supabase 비번 재설정 메일이 안 옴 (built-in SMTP 실질 사용 불가)
 - 상황: `/forgot-password` 요청 → Auth Logs `POST /auth/v1/recover` 200 정상 → 받은편지함/스팸 어디에도 메일 없음
 - 원인: Supabase가 2024~2025년 정책 변경으로 **custom SMTP 없이는 built-in email이 시간당 2통 수준 + 딜리버리 자주 실패**. `recover`는 계정 존재/발송 성공 무관하게 항상 200 반환(계정 유출 방지)이라 앱에선 에러 감지 불가
-- 해결: **Resend 같은 custom SMTP 세팅이 사실상 필수**. Resend 무료 3000통/월, 발신 도메인 없으면 `onboarding@resend.dev`로 테스트 가능. Supabase Auth → Emails → SMTP Settings에 host `smtp.resend.com` · port 465 · user `resend` · password `<API key>`
-- 우회(1인 앱): 재설정 flow를 login에서 노출 안 함(`/forgot-password` 코드는 남기고 진입 링크만 제거). 비번 잊으면 Supabase 콘솔 admin으로 강제 변경. 다인화 후 Resend 붙이고 링크 추가
+- 해결: **Resend 같은 custom SMTP 세팅이 사실상 필수**. Resend 무료 3000통/월, 발신 도메인 없으면 `onboarding@resend.dev`로 테스트 가능 — 단 **내 계정 메일로만** 가서 남에게 보내려면 도메인 인증 필요. Supabase Auth → Emails → SMTP Settings에 host `smtp.resend.com` · port 465 · user `resend` · password `<API key>`. 도메인이 없으면 Gmail SMTP(`smtp.gmail.com` · 465 · 앱 비밀번호, 하루 500통)로 대신
+- 지금 상태(2026-12-07): #205에서 로그인 화면 "비밀번호를 잊었나요?" 링크를 다시 노출했지만 SMTP는 아직 안 붙음 → 성공 화면만 뜨고 메일은 안 감. Gmail SMTP로 붙이는 계획 확정 · 작업 대기. 그 전까지 비번 잊은 사용자는 Supabase 콘솔 admin으로 강제 변경
 
 ## 시드 / 데이터 관리
 
