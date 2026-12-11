@@ -247,12 +247,13 @@ export function UrlEditor({
       </div>
       {/* 저장된 링크 쓰기 — 보조 기능이라 작은 글자 링크로 (아래 [저장]과 안 겹치게). */}
       {current ? (
-        <div className="-mt-1 flex items-center gap-2 text-[13px] text-ink-faint">
-          <a href={current} target="_blank" rel="noreferrer" className="inline-flex min-h-8 cursor-pointer items-center text-[13px] font-medium text-heading hover:underline">
+        // 누름 자리 40px — -my-1.5로 줄 간격은 예전(32px · -mt-1)과 같게
+        <div className="-my-1.5 flex items-center gap-2 text-[13px] text-ink-faint">
+          <a href={current} target="_blank" rel="noreferrer" className="inline-flex min-h-10 cursor-pointer items-center text-[13px] font-medium text-heading hover:underline">
             공고 열기 ↗
           </a>
           <span aria-hidden>·</span>
-          <button type="button" onClick={copyUrl} className="inline-flex min-h-8 cursor-pointer items-center text-[13px] font-medium text-heading hover:underline">
+          <button type="button" onClick={copyUrl} className="inline-flex min-h-10 cursor-pointer items-center text-[13px] font-medium text-heading hover:underline">
             {copied ? '복사됨' : '주소 복사'}
           </button>
         </div>

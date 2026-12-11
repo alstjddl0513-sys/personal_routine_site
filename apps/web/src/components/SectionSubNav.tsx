@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { isAuthPath } from '../lib/auth-paths';
 import { NotifBell } from './NotifBell';
 import { RallyLogo } from './RallyLogo';
 import { FOCUS_RING } from './settings/lists/ListCard';
@@ -43,14 +44,10 @@ const SECTION_TABS: Array<{ prefix: string; tabs: SubTab[] }> = [
   },
 ];
 
-// 로그인/에러 등 인증 밖 화면에선 종도 서브탭도 노출하지 않는다.
-const HIDE_PREFIXES = ['/login', '/signup', '/unauthorized'];
-
 export function SectionSubNav() {
   const pathname = usePathname();
-  if (HIDE_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
-    return null;
-  }
+  // 로그인 전 화면에선 종도 서브탭도 노출하지 않음(사이드바 · 하단 탭과 같은 목록)
+  if (isAuthPath(pathname)) return null;
 
   const section = SECTION_TABS.find(
     (s) => pathname === s.prefix || pathname.startsWith(`${s.prefix}/`),

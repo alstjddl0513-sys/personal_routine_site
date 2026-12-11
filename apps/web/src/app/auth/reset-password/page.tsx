@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useRef, useState, type SubmitEvent } from 'react';
-import { useRouter } from 'next/navigation';
 import { CircleCheck, Loader2, Unlink } from 'lucide-react';
 import { createSupabaseBrowserClient } from '@/lib/supabase/client';
 import {
@@ -30,7 +29,6 @@ const MIN_PASSWORD_LENGTH = 8;
 type Phase = 'checking' | 'ready' | 'invalid' | 'done';
 
 export default function ResetPasswordPage() {
-  const router = useRouter();
   const [phase, setPhase] = useState<Phase>('checking');
   const [next, setNext] = useState('');
   const [nextConfirm, setNextConfirm] = useState('');
@@ -95,8 +93,8 @@ export default function ResetPasswordPage() {
       setPhase('done');
       // 새 비번으로 세션이 유지되므로 잠시 안내 후 /today로 이동.
       setTimeout(() => {
-        router.replace('/today');
-        router.refresh();
+        // 전체 이동 한 번 — replace + refresh가 겹쳐 멈추지 않게(로그인과 같음)
+        window.location.replace('/today');
       }, 1500);
     } catch {
       setError('연결이 잠깐 끊겼어요. 잠시 후 다시 해보세요.');

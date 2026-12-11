@@ -184,20 +184,17 @@ export function DeadlinePopover({
 }
 
 // 표 셀 표시: "D-2  10.26 월 23:59". 진행 중인 회사만 오늘·내일 마감색, D-2~3
-// 호박색으로 강조(날짜는 회색 유지). 지난 건 "마감됨".
+// 호박색으로 강조(날짜는 회색 유지). 지난 건 날짜 없이 "마감됨"만 흐리게(표 · 모바일 같게).
 // 빈 칸은 평소 흐린 "—", 행 hover·포커스 때만 "+ 추가" (100행 넘게 반복되면 시끄러워서).
 // 표 칸 · 모바일 카드 둘째 줄이 같이 씀 — D-n(색) + "10.26 월 23:59" / 상시채용 / 마감됨
 export function TableDeadline({
   iso,
   rolling,
   closed,
-  pastCompact,
 }: {
   iso: string | null;
   rolling: boolean;
   closed: boolean;
-  /** 모바일 접힌 카드 — 지난 마감은 날짜 없이 "마감됨"만 흐리게(rally-mobile-jobs) */
-  pastCompact?: boolean;
 }) {
   if (rolling) return <span className="text-sm text-ink-muted">상시채용</span>;
   const d = parseTimestamp(iso);
@@ -212,11 +209,9 @@ export function TableDeadline({
     );
   }
   const days = daysUntil(d);
-  if (pastCompact && days < 0) return <span className="text-sm text-ink-faint">마감됨</span>;
+  if (days < 0) return <span className="text-sm text-ink-faint">마감됨</span>;
   const tone =
-    days < 0
-      ? 'text-ink-muted'
-      : closed
+    closed
         ? 'text-ink'
         : days <= 1
           ? 'text-alert'

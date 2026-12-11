@@ -1,5 +1,8 @@
 import type { Metadata, Viewport } from 'next';
 import { IBM_Plex_Sans_KR, Noto_Serif_KR } from 'next/font/google';
+import { cookies } from 'next/headers';
+import { ADMIN_HINT_COOKIE } from '../lib/auth-paths';
+import { ApiErrorNotice } from '../components/ApiErrorNotice';
 import { BottomNav } from '../components/BottomNav';
 import { ChallengeCelebrator } from '../components/ChallengeCelebrator';
 import { DeadlineNotifier } from '../components/DeadlineNotifier';
@@ -93,7 +96,9 @@ const IOS_SPLASH: ReadonlyArray<{ name: string; w: number; h: number; dpr: numbe
   { name: 'ipad-9-7', w: 768, h: 1024, dpr: 2 },
 ];
 
-export default function RootLayout({ children }: LayoutProps<'/'>) {
+export default async function RootLayout({ children }: LayoutProps<'/'>) {
+  // 관리자 줄 자리 — 클라이언트가 남긴 표시용 쿠키만 봄(권한 아님, 확인은 useIsAdmin · AdminGuard)
+  const initialAdmin = (await cookies()).get(ADMIN_HINT_COOKIE)?.value === '1';
   return (
     <html
       lang="ko"
@@ -124,7 +129,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
       </head>
       <body className="min-h-full">
         <div className="flex min-h-screen">
-          <Sidebar />
+          <Sidebar initialAdmin={initialAdmin} />
           {/* 모바일: 하단 탭(56px) + 홈 표시줄만큼 아래 여백 — 마지막 내용이 탭에 안 가려지게 */}
           <main className="flex-1 overflow-x-auto pb-[calc(3.5rem+env(safe-area-inset-bottom))] md:pb-0">
             <SectionSubNav />
@@ -132,6 +137,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
           </main>
         </div>
         <BottomNav />
+        <ApiErrorNotice />
         {/* 서버 → 로컬 반영이 notifier들의 fire 로직보다 먼저 완료되도록 앞에 배치. */}
         <PreferencesSyncClient />
         {/* auth state 변화 시 알림 sink 재fetch + 이전 사용자 흔적 정리 */}

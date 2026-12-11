@@ -50,7 +50,7 @@ export async function UpcomingSection() {
       {events === null ? (
         <CardMessage>{LOAD_ERROR_COPY}</CardMessage>
       ) : jobs.length === 0 ? (
-        <CardMessage href="/calendar" linkLabel="캘린더에서 추가하기">
+        <CardMessage href="/jobs" linkLabel="채용 리스트에서 추가하기">
           2주 안에 잡힌 일정이 없어요.
         </CardMessage>
       ) : (

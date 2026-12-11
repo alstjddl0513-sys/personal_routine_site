@@ -239,6 +239,13 @@
       "when": 1794307262912,
       "tag": "0033_freezing_titania",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1797012959197,
+      "tag": "0034_jittery_celestials",
+      "breakpoints": true
     }
   ]
 }

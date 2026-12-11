@@ -3,7 +3,9 @@ import {
   computeJobsSummary,
   computeUpcomingDeadlines,
 } from '../../lib/jobs-stats';
+import type { ReactNode } from 'react';
 import { getToday, loadCompanies, settle } from '../../lib/today-data';
+import { InfoTip } from '../ui/InfoTip';
 import { CardLink, CardMessage, LOAD_ERROR_COPY, TodayPanel } from './Card';
 
 // 숫자 정의는 기업 통계와 같은 computeJobsSummary (lib/jobs-stats.ts).
@@ -26,7 +28,11 @@ export async function JobsSection() {
     documentPassRate: passRate,
     interviewing,
   } = computeJobsSummary(rows);
-  const upcoming = computeUpcomingDeadlines(rows, today, 7).length;
+  // 가까운 순으로 정렬돼 옴 — 숫자 색은 가장 가까운 마감으로(채용 표 D-day 색과 같은 기준).
+  const upcomingList = computeUpcomingDeadlines(rows, today, 7);
+  const nearest = upcomingList[0]?.daysLeft;
+  const upcomingTone: StatTone =
+    nearest === undefined ? 'strong' : nearest <= 1 ? 'alert' : nearest <= 3 ? 'warn' : 'strong';
   // 통과율 분모는 '서류 결과가 나온 곳'만 — 결과 대기 중인 지원까지 넣으면
   // 라벨(통과율)과 측정이 어긋남.
   const decided = docPassed + documentFailed;
@@ -40,8 +46,12 @@ export async function JobsSection() {
       <dl className="grid grid-cols-4">
         <Stat label="지원" value={applied} />
         <Stat label="서류 합격" value={docPassed} />
-        <Stat label="면접 단계" value={interviewing} title={INTERVIEW_STAGE_HINT} />
-        <Stat label="7일 내 마감" value={upcoming} tone="alert" />
+        <Stat
+          label="면접 단계"
+          value={interviewing}
+          tip={<InfoTip id="today-interview-hint" label="면접 단계 기준" lines={[INTERVIEW_STAGE_HINT]} />}
+        />
+        <Stat label="7일 안 마감" value={upcomingList.length} tone={upcomingTone} />
       </dl>
       <p className="text-sm text-ink-soft">
         서류 통과율{' '}
@@ -54,29 +64,37 @@ export async function JobsSection() {
   );
 }
 
+// 'alert'(오늘 · 내일 마감) · 'warn'(D-2~3) — 라벨도 같은 색. 'strong'은 숫자만 진하게, 라벨은 ink-muted.
+type StatTone = 'alert' | 'warn' | 'strong';
+const TONE_CLASS: Record<StatTone, string> = {
+  alert: 'text-alert',
+  warn: 'text-warn',
+  strong: 'text-ink-strong',
+};
+
 function Stat({
   label,
   value,
   tone,
-  title,
+  tip,
 }: {
   label: string;
   value: number;
-  tone?: 'alert';
-  /** 라벨이 묶는 상태 (툴팁). */
-  title?: string;
+  /** 없으면 숫자 색을 따로 주지 않음(카드 기본 글자색) */
+  tone?: StatTone;
+  /** 라벨 옆 ⓘ 말풍선(InfoTip) */
+  tip?: ReactNode;
 }) {
-  const alert = tone === 'alert' && value > 0;
+  const warning = tone === 'alert' || tone === 'warn';
   return (
-    <div className="border-l border-rule px-3 first:border-l-0 first:pl-0 last:pr-0" title={title}>
+    <div className="border-l border-rule px-3 first:border-l-0 first:pl-0 last:pr-0">
       <dt
-        className={`text-[13px] ${alert ? 'text-alert' : 'text-ink-muted'} ${title ? 'cursor-help' : ''}`}
+        className={`flex items-center gap-0.5 text-[13px] ${warning ? TONE_CLASS[tone] : 'text-ink-muted'} ${tip ? '-my-0.5' : ''}`}
       >
         {label}
+        {tip}
       </dt>
-      <dd className={`mt-0.5 text-2xl leading-[1.2] font-semibold ${alert ? 'text-alert' : ''}`}>
-        {value}
-      </dd>
+      <dd className={`mt-0.5 text-2xl leading-[1.2] font-semibold ${tone ? TONE_CLASS[tone] : ''}`}>{value}</dd>
     </div>
   );
 }

@@ -10,6 +10,7 @@ import { BLOG_PAGE_SIZE } from '../../lib/blog';
 import { useBlogLastSeen, useBlogRead } from '../../lib/blog-local';
 import { BUTTON_PRIMARY, BUTTON_SECONDARY } from '../jobs/cells/popover-style';
 import { ChipButton } from '../learn/CategoryFilterChips';
+import { HIT_AREA } from '../ui/hitArea';
 
 interface Props {
   posts: BlogPost[];
@@ -243,7 +244,7 @@ function SourceChips({
   onPick: (sourceId: string | null) => void;
 }) {
   return (
-    <div className="no-scrollbar -mx-4 flex min-w-0 items-center gap-2 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:overflow-visible md:px-0">
+    <div className="no-scrollbar -mx-4 -my-0.5 flex min-w-0 items-center gap-2 overflow-x-auto px-4 py-0.5 md:mx-0 md:flex-wrap md:overflow-visible md:px-0">
       <ChipButton active={!activeSourceId} onClick={() => onPick(null)} label="전체" />
       {sources.map((s) => (
         <ChipButton key={s.id} active={activeSourceId === s.id} onClick={() => onPick(s.id)} label={s.name} />
@@ -367,7 +368,7 @@ function FailLine({ onClose, children }: { onClose: () => void; children: React.
         type="button"
         onClick={onClose}
         aria-label="닫기"
-        className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-ink-muted hover:bg-row-hover hover:text-ink"
+        className={`inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-ink-muted hover:bg-row-hover hover:text-ink ${HIT_AREA}`}
       >
         <X className="h-4 w-4" aria-hidden />
       </button>

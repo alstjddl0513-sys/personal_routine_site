@@ -303,6 +303,15 @@
 - 원인: Next는 `cookies()`·`no-store` fetch 같은 요청 시점 API를 만나면 내부 에러를 던져 동적 렌더로 전환하는데, 앱의 catch가 그걸 삼킴. 다른 곳의 비보호 `cookies()` 덕에 우연히 `ƒ`로 잡혔을 뿐, 아니면 에러 상태가 정적 HTML로 굳을 수 있음
 - 해결: catch 첫 줄에서 `unstable_rethrow(e)`(`next/navigation`) 후 처리(`lib/today-data.ts`의 `settle`). `.catch(() => null)` 패턴도 같은 문제라 함께 교체
 
+### 통계 탭으로 갈 때 '루틴 트래커' 같은 부모 제목 로딩이 먼저 깜빡임
+- 상황: `/jobs` → `/routines/statistics` 이동 시 `routines/loading.tsx`(트래커 틀)가 잠깐 뜬 뒤 통계 로딩으로 바뀜
+- 원인: 부모 세그먼트의 `loading.tsx`는 하위 라우트까지 Suspense로 감쌈 — 형제 탭인데도 부모 로딩이 먼저 걸림
+- 해결: 부모 `page.tsx` · `loading.tsx`를 route group `(index)/`로 옮겨 그 페이지에만 걸리게(URL 그대로). 하위에 loading이 없던 곳(`jobs/statistics`)은 새로 추가. 옮긴 뒤 `.next/types`가 옛 경로를 가리켜 tsc가 깨지면 `next typegen`
+
+### 로그인 후 '로그인 중'에서 멈췄다가 새로고침하면 풀림
+- 원인: 로그인 성공 직후 `router.replace(next)` + `router.refresh()`를 연달아 불러 이동과 새로고침이 경쟁
+- 해결: `window.location.replace(next)` 한 번(전체 이동이라 새 세션 쿠키로 서버가 처음부터 그림). 가입 · 비번 재설정 완료도 같게
+
 ## Windows 개발환경
 
 ### `curl -d '{"name":"한글"}'`가 DB에 mojibake로 저장됨
@@ -326,6 +335,11 @@
 - 해결: `netstat -ano | grep ":3001.*LISTENING"`으로 PID 찾고 `taskkill //PID <pid> //F`
 
 ## 프론트 UX/CSS
+
+### 가로 스크롤 칩 줄에서 칩 누름 자리(`::before`)가 안 넓어짐
+- 상황: `HIT_AREA_CHIP`(위아래 2px)을 붙였는데 모바일 학습 칩 위쪽 1.5px을 누르면 칩이 아님
+- 원인: `overflow-x: auto`면 `overflow-y`도 auto가 되어 칩 줄 밖으로 나간 `::before`가 잘림
+- 해결: 그 스크롤 줄에 `py-0.5 -my-0.5`(자리 그대로, 안쪽 여백만) — 학습 · 블로그 · 설정 질문 칩 줄
 
 ### 모바일에서 한글 안내 문구가 글자 단위로 쪼개짐
 - 상황: 좁은 화면에서 한글 어절 끝에서 글자 사이 개행 ("버튼" → "버\n튼")
@@ -433,6 +447,11 @@
   6. `db:migrate` 재실행 → 미적용 마이그 순차 적용
   7. 검증: 트래킹 개수 · `is_nullable='NO'` · `rowsecurity=true` 예상치 대조
 - 재발 방지: prod 마이그 실행 전 `db:generate`로 "No schema changes" 확인, 대규모 마이그는 **파일을 하나씩** 개별 실행. [release.md](./release.md#마이그가-여러-개-쌓였을-때) 참고
+
+### 운영에서 "구글로 계속하기"가 localhost로 돌아감
+- 상황: Google 인증 · Supabase `/callback`까지 성공(Auth Logs)했는데 사이트로 안 돌아옴. 모든 요청 referer가 `http://localhost:3000`
+- 원인: prod 프로젝트 Site URL이 localhost였고, 콜백 `https://rallyweb-lac.vercel.app/auth/callback`이 Redirect URLs 허용 목록에 없어서 Supabase가 Site URL로 되돌려 보냄(도메인 바꾼 뒤 갱신 누락)
+- 해결: prod → Authentication → URL Configuration에서 Site URL을 운영 주소로, Redirect URLs에 `https://rallyweb-lac.vercel.app/**` 추가(2026-12-12). 도메인 바꿀 때 이 두 칸도 같이
 
 ### Supabase 비번 재설정 메일이 안 옴 (built-in SMTP 실질 사용 불가)
 - 상황: `/forgot-password` 요청 → Auth Logs `POST /auth/v1/recover` 200 정상 → 받은편지함/스팸 어디에도 메일 없음

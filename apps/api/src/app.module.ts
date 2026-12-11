@@ -2,9 +2,10 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { ScheduleModule } from '@nestjs/schedule';
-import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { ThrottlerModule } from '@nestjs/throttler';
 import { resolve } from 'path';
 import { SupabaseAuthGuard } from './supabase-auth.guard';
+import { UserThrottlerGuard } from './user-throttler.guard';
 import { HealthController } from './health/health.controller';
 import { CompaniesModule } from './companies/companies.module';
 import { CompanyEventsModule } from './company-events/company-events.module';
@@ -37,8 +38,9 @@ import { SchedulerModule } from './scheduler/scheduler.module';
       envFilePath: [resolve(process.cwd(), '../../.env')],
     }),
     ScheduleModule.forRoot(),
-    // Default: 60 req/min per IP for all endpoints (generous). Individual
-    // endpoints (e.g. profiles/check-nickname) can tighten via @Throttle().
+    // Default: 60 req/min per signed-in user (IP only when there's no user —
+    // see UserThrottlerGuard). Individual endpoints (e.g.
+    // profiles/check-nickname) can tighten via @Throttle().
     ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: 60 }]),
     CompaniesModule,
     CompanyEventsModule,
@@ -66,8 +68,9 @@ import { SchedulerModule } from './scheduler/scheduler.module';
   ],
   controllers: [HealthController],
   providers: [
+    // 순서 중요: 인증 가드가 먼저 req.user를 채워야 한도를 사용자별로 셈.
     { provide: APP_GUARD, useClass: SupabaseAuthGuard },
-    { provide: APP_GUARD, useClass: ThrottlerGuard },
+    { provide: APP_GUARD, useClass: UserThrottlerGuard },
   ],
 })
 export class AppModule {}

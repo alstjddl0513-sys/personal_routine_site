@@ -23,6 +23,10 @@ const STREAK_WINDOW_DAYS = 180;
 const WEEKDAY_AVG_WEEKS = 8;
 const RANKING_WINDOW_DAYS = 28;
 
+export const metadata = {
+  title: '루틴 통계 · Rally',
+};
+
 export default async function RoutinesStatisticsPage() {
   return (
     <div className="min-h-screen bg-paper font-plex text-[15px] leading-normal text-ink tabular-nums">

@@ -56,7 +56,7 @@ async function StatsContent() {
         <p className="text-ink-soft">아직 답한 질문이 없어요.</p>
         <Link
           href="/learn"
-          className="inline-flex min-h-10 items-center rounded-md bg-button px-4 text-sm font-semibold text-white hover:opacity-90 dark:text-paper"
+          className="inline-flex min-h-10 items-center rounded-md bg-button px-4 text-sm font-semibold text-white hover:opacity-90"
         >
           오늘의 학습 하러 가기 ›
         </Link>

@@ -190,10 +190,12 @@ export function ChallengeCard({
           </p>
         }
         confirmLabel={
-          isPending
-            ? '처리 중…'
-            : confirm === 'abandon'
-              ? '포기'
+          confirm === 'abandon'
+            ? isPending
+              ? '포기하는 중…'
+              : '포기'
+            : isPending
+              ? '삭제 중…'
               : '삭제'
         }
         pending={isPending}
