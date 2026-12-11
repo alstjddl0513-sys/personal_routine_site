@@ -51,7 +51,7 @@
 - `PORT`는 Render가 주입 — 직접 넣지 말 것
 - 옛 env(`API_ACCESS_TOKEN`)가 남아 있으면 삭제 (Supabase Auth로 대체됨)
 
-**확인**: Manual Deploy → 빌드 로그 → `https://<service>.onrender.com/health`가 `{ "status": "ok", "db": "up" }`. 첫 요청은 콜드 스타트로 30초쯤 걸릴 수 있음.
+**확인**: Manual Deploy → 빌드 로그 → `https://<service>.onrender.com/health`가 `{ "status": "ok", "db": "ok" }`(DB에 못 닿으면 `"db": "error"`). 첫 요청은 콜드 스타트로 30초쯤 걸릴 수 있음.
 
 ---
 
@@ -105,11 +105,12 @@ Render 무료 티어는 15분 idle 시 슬립하고 자체 cron이 없다.
 |--|--|
 | URL | `https://<render-service>.onrender.com/health/ping` |
 | Method / Schedule | GET / Every 5 minutes |
-| Timeout | 30s (콜드 스타트로 자주 실패하면 45~60s) |
+| Timeout | 30s (무료 플랜 최대값 — 더 못 올림) |
 | Notifications | *Notify on failure*, Failures in a row 2~3 |
 
 - `/health/ping`은 인증을 건너뛰고(`@Public()`) DB도 안 건드리는 가벼운 응답. `/health`는 DB 확인까지 하는 진단용
 - cronjob.org는 연속 실패가 쌓이면 **자동으로 꺼짐** → History에서 원인 확인 후 재활성
+- 30s로 충분한 이유: 5분 핑이 이어지는 동안엔 서버가 안 잠듦(Render 무료는 15분 무요청 시 슬립). 잠든 뒤 첫 핑만 콜드 스타트(30~50초)로 실패로 찍히지만 그 요청으로 깨어나 다음 핑부터 성공
 - RSS 수집 결과는 Render Logs의 `Scheduled RSS refresh…` 로그. 스케줄 변경은 `@Cron` 식 수정 후 재배포
 - RSS를 외부 cron으로 안 돌리는 이유: 응답이 커서 cronjob.org가 "output too large"로 실패 처리 → 자동 비활성화됐음
 
