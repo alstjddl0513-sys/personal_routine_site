@@ -31,7 +31,7 @@
 - [ ] 이번 릴리스에 새 마이그 SQL이 있나? → 있으면 [3](#3-prod-db-마이그레이션) 진행. 추가형(열 · 표 · 인덱스 추가)이면 **main 병합 전에** — 새 코드가 새 표를 찾다가 오류 나지 않게
 - [ ] Vercel 배포 성공 (Deployments 탭 · production alias 갱신)
 - [ ] Render 배포 성공 (Events 탭 · "Deploy live")
-- [ ] `/health` 응답 `{ "status": "ok", "db": "up" }`
+- [ ] `/health` 응답 `{ "status": "ok", "db": "ok" }` (DB에 못 닿으면 `"db": "error"`)
 - [ ] [배포 확인](#4-배포-확인) 스모크 테스트 + 새 기능 하나 실제 조작
 - [ ] 태그 `vX.Y.Z` push
 - [ ] `docs/todo.md` 이번 릴리스 항목 체크

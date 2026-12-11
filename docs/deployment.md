@@ -51,7 +51,7 @@
 - `PORT`는 Render가 주입 — 직접 넣지 말 것
 - 옛 env(`API_ACCESS_TOKEN`)가 남아 있으면 삭제 (Supabase Auth로 대체됨)
 
-**확인**: Manual Deploy → 빌드 로그 → `https://<service>.onrender.com/health`가 `{ "status": "ok", "db": "up" }`. 첫 요청은 콜드 스타트로 30초쯤 걸릴 수 있음.
+**확인**: Manual Deploy → 빌드 로그 → `https://<service>.onrender.com/health`가 `{ "status": "ok", "db": "ok" }`(DB에 못 닿으면 `"db": "error"`). 첫 요청은 콜드 스타트로 30초쯤 걸릴 수 있음.
 
 ---
 
