@@ -73,26 +73,30 @@ export const workoutSplitExercises = pgTable(
   ],
 );
 
-// 하루 여러 세션 허용 (분할 훈련 대응). date는 그냥 index 대상.
-export const workoutSessions = pgTable('workout_sessions', {
-  id: uuid('id').defaultRandom().primaryKey(),
-  // Owner (Phase 12.4). See companies.ts for the auth.users FK note.
-  ownerId: uuid('owner_id').notNull(),
-  date: date('date').notNull(),
-  note: text('note'),
-  // 그날 한 분할 — 다음 차례 계산용. 분할을 지워도 기록은 남게 SET NULL.
-  splitId: uuid('split_id').references(() => workoutSplits.id, {
-    onDelete: 'set null',
-  }),
-  startedAt: timestamp('started_at', { withTimezone: true, mode: 'string' }),
-  endedAt: timestamp('ended_at', { withTimezone: true, mode: 'string' }),
-  createdAt: timestamp('created_at', { withTimezone: true })
-    .notNull()
-    .defaultNow(),
-  updatedAt: timestamp('updated_at', { withTimezone: true })
-    .notNull()
-    .defaultNow(),
-});
+// 하루 여러 세션 허용 (분할 훈련 대응) — unique 없이 (owner_id, date) index만.
+export const workoutSessions = pgTable(
+  'workout_sessions',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    // Owner (Phase 12.4). See companies.ts for the auth.users FK note.
+    ownerId: uuid('owner_id').notNull(),
+    date: date('date').notNull(),
+    note: text('note'),
+    // 그날 한 분할 — 다음 차례 계산용. 분할을 지워도 기록은 남게 SET NULL.
+    splitId: uuid('split_id').references(() => workoutSplits.id, {
+      onDelete: 'set null',
+    }),
+    startedAt: timestamp('started_at', { withTimezone: true, mode: 'string' }),
+    endedAt: timestamp('ended_at', { withTimezone: true, mode: 'string' }),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [index('workout_sessions_owner_date_idx').on(t.ownerId, t.date)],
+);
 
 // 부위별 주간 세트 목표. muscle_key는 MUSCLE_OPTIONS.key와 매치 (등/가슴/…).
 // exercises.target_muscle과 마찬가지로 FK 없이 text — 나중에 부위 추가/삭제해도
