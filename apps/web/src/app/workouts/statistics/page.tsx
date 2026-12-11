@@ -39,6 +39,10 @@ const GROUPS = [
 // '2026-11-09' → '11.09'
 const mmdd = (iso: string) => `${iso.slice(5, 7)}.${iso.slice(8, 10)}`;
 
+export const metadata = {
+  title: '운동 통계 · Rally',
+};
+
 export default async function WorkoutsStatisticsPage() {
   return (
     <div className="min-h-screen bg-paper font-plex text-[15px] leading-normal text-ink tabular-nums">
@@ -81,7 +85,7 @@ async function WorkoutsStatisticsContent() {
         <p className="text-ink-soft">아직 등록한 운동이 없어요.</p>
         <Link
           href="/workouts?add=1"
-          className="inline-flex min-h-10 items-center rounded-md bg-button px-4 text-sm font-semibold text-white hover:opacity-90 dark:text-paper"
+          className="inline-flex min-h-10 items-center rounded-md bg-button px-4 text-sm font-semibold text-white hover:opacity-90"
         >
           운동 기록에서 종목 추가하기 ›
         </Link>

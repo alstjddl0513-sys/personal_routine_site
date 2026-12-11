@@ -93,6 +93,7 @@ function apiUrl(path: string): string {
 }
 
 import { getServerAuthorizationHeader } from './supabase/auth-header';
+import { API_UNAVAILABLE_EVENT, UPSTREAM_ERROR_HEADER } from './api-errors';
 
 // Server Action reference (see supabase/auth-header.ts) — Next replaces it
 // with an RPC stub in the client bundle so no server-only imports leak.
@@ -108,6 +109,24 @@ export class HttpError extends Error {
     super(message);
     this.name = 'HttpError';
   }
+}
+
+// 모든 API 호출이 거치는 fetch. 브라우저에서 API에 닿지 못했을 때(프록시의 502 · 504 신호,
+// 또는 네트워크 오류) 화면 아래 "다시 해보세요" 알림(ApiErrorNotice)을 띄울 이벤트를 보냄.
+// 호출부의 기존 오류 처리(throw · console.error)는 그대로 — 알림만 더함.
+async function apiFetch(input: string, init?: RequestInit): Promise<Response> {
+  if (typeof window === 'undefined') return fetch(input, init);
+  const notify = () => window.dispatchEvent(new Event(API_UNAVAILABLE_EVENT));
+  let res: Response;
+  try {
+    res = await fetch(input, init);
+  } catch (err) {
+    // 호출부가 스스로 취소한 건(AbortError) 연결 문제가 아님
+    if (!(err instanceof DOMException && err.name === 'AbortError')) notify();
+    throw err;
+  }
+  if (res.headers.get(UPSTREAM_ERROR_HEADER)) notify();
+  return res;
 }
 
 export interface GetCompaniesParams {
@@ -131,7 +150,7 @@ export async function getCompanies(params: GetCompaniesParams = {}): Promise<Com
   if (params.search) qs.set('search', params.search);
 
   const url = apiUrl(`/companies${qs.size ? `?${qs.toString()}` : ''}`);
-  const res = await fetch(url, { cache: 'no-store', headers: await authHeaders() });
+  const res = await apiFetch(url, { cache: 'no-store', headers: await authHeaders() });
   if (!res.ok) {
     throw new Error(`GET /companies failed: HTTP ${res.status}`);
   }
@@ -149,7 +168,7 @@ export type CreateCompanyInput = Pick<Company, 'name' | 'type1' | 'type2'> &
   Partial<Omit<CompanyPatch, 'name' | 'type1' | 'type2'>>;
 
 export async function createCompany(input: CreateCompanyInput): Promise<Company> {
-  const res = await fetch(apiUrl('/companies'), {
+  const res = await apiFetch(apiUrl('/companies'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
     body: JSON.stringify(input),
@@ -161,7 +180,7 @@ export async function createCompany(input: CreateCompanyInput): Promise<Company>
 }
 
 export async function deleteCompany(id: string): Promise<void> {
-  const res = await fetch(apiUrl(`/companies/${id}`), {
+  const res = await apiFetch(apiUrl(`/companies/${id}`), {
     method: 'DELETE',
     headers: await authHeaders(),
   });
@@ -173,7 +192,7 @@ export async function deleteCompany(id: string): Promise<void> {
 // --- company-types (user-editable list backing companies.type2) ---
 
 export async function getCompanyTypes(): Promise<CompanyType[]> {
-  const res = await fetch(apiUrl('/company-types'), {
+  const res = await apiFetch(apiUrl('/company-types'), {
     cache: 'no-store',
     headers: await authHeaders(),
   });
@@ -186,7 +205,7 @@ export async function createCompanyType(input: {
   label: string;
   sortOrder?: number;
 }): Promise<CompanyType> {
-  const res = await fetch(apiUrl('/company-types'), {
+  const res = await apiFetch(apiUrl('/company-types'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
     body: JSON.stringify(input),
@@ -199,7 +218,7 @@ export async function patchCompanyType(
   id: string,
   patch: { label?: string; sortOrder?: number },
 ): Promise<CompanyType> {
-  const res = await fetch(apiUrl(`/company-types/${id}`), {
+  const res = await apiFetch(apiUrl(`/company-types/${id}`), {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
     body: JSON.stringify(patch),
@@ -209,7 +228,7 @@ export async function patchCompanyType(
 }
 
 export async function deleteCompanyType(id: string): Promise<void> {
-  const res = await fetch(apiUrl(`/company-types/${id}`), {
+  const res = await apiFetch(apiUrl(`/company-types/${id}`), {
     method: 'DELETE',
     headers: await authHeaders(),
   });
@@ -217,7 +236,7 @@ export async function deleteCompanyType(id: string): Promise<void> {
 }
 
 export async function patchCompany(id: string, patch: CompanyPatch): Promise<Company> {
-  const res = await fetch(apiUrl(`/companies/${id}`), {
+  const res = await apiFetch(apiUrl(`/companies/${id}`), {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
     body: JSON.stringify(patch),
@@ -244,7 +263,7 @@ export async function getCompanyEvents(filters: {
   if (filters.from) params.set('from', filters.from);
   if (filters.to) params.set('to', filters.to);
   const qs = params.toString();
-  const res = await fetch(
+  const res = await apiFetch(
     apiUrl(`/company-events${qs ? `?${qs}` : ''}`),
     { cache: 'no-store', headers: await authHeaders() },
   );
@@ -258,7 +277,7 @@ export async function createCompanyEvent(input: {
   type: CompanyEventType;
   note?: string;
 }): Promise<CompanyEvent> {
-  const res = await fetch(apiUrl('/company-events'), {
+  const res = await apiFetch(apiUrl('/company-events'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
     body: JSON.stringify(input),
@@ -268,7 +287,7 @@ export async function createCompanyEvent(input: {
 }
 
 export async function deleteCompanyEvent(id: string): Promise<void> {
-  const res = await fetch(apiUrl(`/company-events/${id}`), {
+  const res = await apiFetch(apiUrl(`/company-events/${id}`), {
     method: 'DELETE',
     headers: await authHeaders(),
   });
@@ -281,7 +300,7 @@ export async function getRoutineChallenges(
   status?: RoutineChallengeStatus,
 ): Promise<RoutineChallengeWithProgress[]> {
   const qs = status ? `?status=${status}` : '';
-  const res = await fetch(apiUrl(`/routine-challenges${qs}`), {
+  const res = await apiFetch(apiUrl(`/routine-challenges${qs}`), {
     cache: 'no-store',
     headers: await authHeaders(),
   });
@@ -297,7 +316,7 @@ export async function createRoutineChallenge(input: {
   targetDays: number;
   blockIds: string[];
 }): Promise<RoutineChallenge> {
-  const res = await fetch(apiUrl('/routine-challenges'), {
+  const res = await apiFetch(apiUrl('/routine-challenges'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
     body: JSON.stringify(input),
@@ -316,7 +335,7 @@ export async function patchRoutineChallenge(
   id: string,
   patch: Partial<{ title: string; status: RoutineChallengeStatus }>,
 ): Promise<RoutineChallenge> {
-  const res = await fetch(apiUrl(`/routine-challenges/${id}`), {
+  const res = await apiFetch(apiUrl(`/routine-challenges/${id}`), {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
     body: JSON.stringify(patch),
@@ -326,7 +345,7 @@ export async function patchRoutineChallenge(
 }
 
 export async function deleteRoutineChallenge(id: string): Promise<void> {
-  const res = await fetch(apiUrl(`/routine-challenges/${id}`), {
+  const res = await apiFetch(apiUrl(`/routine-challenges/${id}`), {
     method: 'DELETE',
     headers: await authHeaders(),
   });
@@ -340,7 +359,7 @@ export async function getSchedulerEvents(
   to: string,
 ): Promise<SchedulerEvent[]> {
   const params = new URLSearchParams({ from, to });
-  const res = await fetch(apiUrl(`/scheduler?${params.toString()}`), {
+  const res = await apiFetch(apiUrl(`/scheduler?${params.toString()}`), {
     cache: 'no-store',
     headers: await authHeaders(),
   });
@@ -352,7 +371,7 @@ export async function upsertSchedulerMemo(
   date: string,
   content: string,
 ): Promise<SchedulerMemo> {
-  const res = await fetch(apiUrl(`/scheduler/memos/${date}`), {
+  const res = await apiFetch(apiUrl(`/scheduler/memos/${date}`), {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
     body: JSON.stringify({ content }),
@@ -365,7 +384,7 @@ export async function upsertSchedulerMemo(
 
 export async function getTimeBlocks(includeArchived = false): Promise<TimeBlock[]> {
   const qs = includeArchived ? '?includeArchived=true' : '';
-  const res = await fetch(apiUrl(`/time-blocks${qs}`), {
+  const res = await apiFetch(apiUrl(`/time-blocks${qs}`), {
     cache: 'no-store',
     headers: await authHeaders(),
   });
@@ -379,7 +398,7 @@ export async function createTimeBlock(input: {
   startTime?: number | null;
   endTime?: number | null;
 }): Promise<TimeBlock> {
-  const res = await fetch(apiUrl('/time-blocks'), {
+  const res = await apiFetch(apiUrl('/time-blocks'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
     body: JSON.stringify(input),
@@ -392,7 +411,7 @@ export async function patchTimeBlock(
   id: string,
   patch: Partial<Pick<TimeBlock, 'label' | 'sortOrder' | 'isArchived' | 'startTime' | 'endTime'>>,
 ): Promise<TimeBlock> {
-  const res = await fetch(apiUrl(`/time-blocks/${id}`), {
+  const res = await apiFetch(apiUrl(`/time-blocks/${id}`), {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
     body: JSON.stringify(patch),
@@ -402,7 +421,7 @@ export async function patchTimeBlock(
 }
 
 export async function deleteTimeBlock(id: string): Promise<void> {
-  const res = await fetch(apiUrl(`/time-blocks/${id}`), {
+  const res = await apiFetch(apiUrl(`/time-blocks/${id}`), {
     method: 'DELETE',
     headers: await authHeaders(),
   });
@@ -414,7 +433,7 @@ export async function getRoutineChecks(range: {
   to: string;
 }): Promise<RoutineCheck[]> {
   const qs = new URLSearchParams({ from: range.from, to: range.to });
-  const res = await fetch(apiUrl(`/routine-checks?${qs.toString()}`), {
+  const res = await apiFetch(apiUrl(`/routine-checks?${qs.toString()}`), {
     cache: 'no-store',
     headers: await authHeaders(),
   });
@@ -427,7 +446,7 @@ export async function toggleRoutineCheck(input: {
   date: string;
   checked: boolean;
 }): Promise<void> {
-  const res = await fetch(apiUrl('/routine-checks'), {
+  const res = await apiFetch(apiUrl('/routine-checks'), {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
     body: JSON.stringify(input),
@@ -440,7 +459,7 @@ export async function getDayNotes(range: {
   to: string;
 }): Promise<DayNote[]> {
   const qs = new URLSearchParams({ from: range.from, to: range.to });
-  const res = await fetch(apiUrl(`/day-notes?${qs.toString()}`), {
+  const res = await apiFetch(apiUrl(`/day-notes?${qs.toString()}`), {
     cache: 'no-store',
     headers: await authHeaders(),
   });
@@ -449,7 +468,7 @@ export async function getDayNotes(range: {
 }
 
 export async function upsertDayNote(date: string, content: string): Promise<DayNote> {
-  const res = await fetch(apiUrl(`/day-notes/${date}`), {
+  const res = await apiFetch(apiUrl(`/day-notes/${date}`), {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
     body: JSON.stringify({ content }),
@@ -462,7 +481,7 @@ export async function upsertDayNote(date: string, content: string): Promise<DayN
 
 export async function getExercises(includeArchived = false): Promise<Exercise[]> {
   const qs = includeArchived ? '?includeArchived=true' : '';
-  const res = await fetch(apiUrl(`/exercises${qs}`), {
+  const res = await apiFetch(apiUrl(`/exercises${qs}`), {
     cache: 'no-store',
     headers: await authHeaders(),
   });
@@ -477,7 +496,7 @@ export async function createExercise(input: {
   repMin: number;
   repMax: number;
 }): Promise<Exercise> {
-  const res = await fetch(apiUrl('/exercises'), {
+  const res = await apiFetch(apiUrl('/exercises'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
     body: JSON.stringify(input),
@@ -490,7 +509,7 @@ export async function patchExercise(
   id: string,
   patch: Partial<Pick<Exercise, 'name' | 'targetMuscle' | 'defaultSets' | 'repMin' | 'repMax' | 'sortOrder' | 'isArchived'>>,
 ): Promise<Exercise> {
-  const res = await fetch(apiUrl(`/exercises/${id}`), {
+  const res = await apiFetch(apiUrl(`/exercises/${id}`), {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
     body: JSON.stringify(patch),
@@ -501,7 +520,7 @@ export async function patchExercise(
 
 // 409는 세트 이력이 있어 DELETE FK-restrict가 걸린 경우. 호출자는 HttpError.status로 분기.
 export async function deleteExercise(id: string): Promise<void> {
-  const res = await fetch(apiUrl(`/exercises/${id}`), {
+  const res = await apiFetch(apiUrl(`/exercises/${id}`), {
     method: 'DELETE',
     headers: await authHeaders(),
   });
@@ -513,7 +532,7 @@ export async function deleteExercise(id: string): Promise<void> {
 // Returns all sessions for the given date, ordered by createdAt asc.
 export async function getWorkoutSessionsByDate(date: string): Promise<WorkoutSession[]> {
   const qs = new URLSearchParams({ date });
-  const res = await fetch(apiUrl(`/workout-sessions?${qs.toString()}`), {
+  const res = await apiFetch(apiUrl(`/workout-sessions?${qs.toString()}`), {
     cache: 'no-store',
     headers: await authHeaders(),
   });
@@ -526,7 +545,7 @@ export async function createWorkoutSession(input: {
   note?: string;
   splitId?: string | null;
 }): Promise<WorkoutSession> {
-  const res = await fetch(apiUrl('/workout-sessions'), {
+  const res = await apiFetch(apiUrl('/workout-sessions'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
     body: JSON.stringify(input),
@@ -539,7 +558,7 @@ export async function patchWorkoutSession(
   id: string,
   patch: { note?: string | null; splitId?: string | null },
 ): Promise<WorkoutSession> {
-  const res = await fetch(apiUrl(`/workout-sessions/${id}`), {
+  const res = await apiFetch(apiUrl(`/workout-sessions/${id}`), {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
     body: JSON.stringify(patch),
@@ -553,7 +572,7 @@ export async function patchWorkoutSession(
 // before 이전 마지막 기록 기준으로 다음 차례(nextSplitId)를 같이 받음.
 export async function getWorkoutSplits(before?: string): Promise<WorkoutSplitsResponse> {
   const qs = before ? `?before=${before}` : '';
-  const res = await fetch(apiUrl(`/workout-splits${qs}`), {
+  const res = await apiFetch(apiUrl(`/workout-splits${qs}`), {
     cache: 'no-store',
     headers: await authHeaders(),
   });
@@ -565,7 +584,7 @@ export async function createWorkoutSplit(input: {
   name: string;
   exerciseIds: string[];
 }): Promise<WorkoutSplit> {
-  const res = await fetch(apiUrl('/workout-splits'), {
+  const res = await apiFetch(apiUrl('/workout-splits'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
     body: JSON.stringify(input),
@@ -578,7 +597,7 @@ export async function patchWorkoutSplit(
   id: string,
   patch: { name?: string; exerciseIds?: string[] },
 ): Promise<WorkoutSplit> {
-  const res = await fetch(apiUrl(`/workout-splits/${id}`), {
+  const res = await apiFetch(apiUrl(`/workout-splits/${id}`), {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
     body: JSON.stringify(patch),
@@ -588,7 +607,7 @@ export async function patchWorkoutSplit(
 }
 
 export async function deleteWorkoutSplit(id: string): Promise<void> {
-  const res = await fetch(apiUrl(`/workout-splits/${id}`), {
+  const res = await apiFetch(apiUrl(`/workout-splits/${id}`), {
     method: 'DELETE',
     headers: await authHeaders(),
   });
@@ -599,7 +618,7 @@ export async function deleteWorkoutSplit(id: string): Promise<void> {
 
 // 처음부터 다시 짜기 — 내 분할 전부 삭제(운동 기록은 남음).
 export async function deleteAllWorkoutSplits(): Promise<void> {
-  const res = await fetch(apiUrl('/workout-splits'), {
+  const res = await apiFetch(apiUrl('/workout-splits'), {
     method: 'DELETE',
     headers: await authHeaders(),
   });
@@ -607,7 +626,7 @@ export async function deleteAllWorkoutSplits(): Promise<void> {
 }
 
 export async function reorderWorkoutSplits(ids: string[]): Promise<WorkoutSplit[]> {
-  const res = await fetch(apiUrl('/workout-splits/order'), {
+  const res = await apiFetch(apiUrl('/workout-splits/order'), {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
     body: JSON.stringify({ ids }),
@@ -619,7 +638,7 @@ export async function reorderWorkoutSplits(ids: string[]): Promise<WorkoutSplit[
 export async function createWorkoutSplitsFromTemplate(
   kind: WorkoutSplitTemplate,
 ): Promise<WorkoutSplit[]> {
-  const res = await fetch(apiUrl('/workout-splits/templates'), {
+  const res = await apiFetch(apiUrl('/workout-splits/templates'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
     body: JSON.stringify({ kind }),
@@ -630,7 +649,7 @@ export async function createWorkoutSplitsFromTemplate(
 
 export async function getWorkoutSets(sessionId: string): Promise<WorkoutSet[]> {
   const qs = new URLSearchParams({ sessionId });
-  const res = await fetch(apiUrl(`/workout-sets?${qs.toString()}`), {
+  const res = await apiFetch(apiUrl(`/workout-sets?${qs.toString()}`), {
     cache: 'no-store',
     headers: await authHeaders(),
   });
@@ -650,7 +669,7 @@ export async function batchWorkoutSets(input: {
   exerciseId: string;
   sets: WorkoutSetInput[];
 }): Promise<WorkoutSet[]> {
-  const res = await fetch(apiUrl('/workout-sets/batch'), {
+  const res = await apiFetch(apiUrl('/workout-sets/batch'), {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
     body: JSON.stringify(input),
@@ -664,7 +683,7 @@ export async function getWorkoutHeatmap(range: {
   to: string;
 }): Promise<WorkoutHeatmapEntry[]> {
   const qs = new URLSearchParams({ from: range.from, to: range.to });
-  const res = await fetch(apiUrl(`/workout-sets/heatmap?${qs.toString()}`), {
+  const res = await apiFetch(apiUrl(`/workout-sets/heatmap?${qs.toString()}`), {
     cache: 'no-store',
     headers: await authHeaders(),
   });
@@ -677,7 +696,7 @@ export async function getWeeklyVolume(range: {
   to: string;
 }): Promise<WeeklyVolumeEntry[]> {
   const qs = new URLSearchParams({ from: range.from, to: range.to });
-  const res = await fetch(apiUrl(`/workout-sets/weekly-volume?${qs.toString()}`), {
+  const res = await apiFetch(apiUrl(`/workout-sets/weekly-volume?${qs.toString()}`), {
     cache: 'no-store',
     headers: await authHeaders(),
   });
@@ -692,7 +711,7 @@ export async function getMuscleSets(range: {
   to: string;
 }): Promise<MuscleSetCountEntry[]> {
   const qs = new URLSearchParams({ from: range.from, to: range.to });
-  const res = await fetch(apiUrl(`/workout-sets/muscle-sets?${qs.toString()}`), {
+  const res = await apiFetch(apiUrl(`/workout-sets/muscle-sets?${qs.toString()}`), {
     cache: 'no-store',
     headers: await authHeaders(),
   });
@@ -703,7 +722,7 @@ export async function getMuscleSets(range: {
 }
 
 export async function getMuscleGoals(): Promise<MuscleGoal[]> {
-  const res = await fetch(apiUrl('/muscle-goals'), {
+  const res = await apiFetch(apiUrl('/muscle-goals'), {
     cache: 'no-store',
     headers: await authHeaders(),
   });
@@ -715,7 +734,7 @@ export async function putMuscleGoal(
   muscleKey: string,
   weeklySetTarget: number,
 ): Promise<MuscleGoal> {
-  const res = await fetch(apiUrl(`/muscle-goals/${encodeURIComponent(muscleKey)}`), {
+  const res = await apiFetch(apiUrl(`/muscle-goals/${encodeURIComponent(muscleKey)}`), {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
     body: JSON.stringify({ weeklySetTarget }),
@@ -733,7 +752,7 @@ export async function getExerciseStatsBatch(params: {
 }): Promise<ExerciseStatsBatch> {
   const qs = new URLSearchParams({ exerciseIds: params.exerciseIds.join(',') });
   if (params.limit !== undefined) qs.set('limit', String(params.limit));
-  const res = await fetch(apiUrl(`/workout-sets/exercise-stats-batch?${qs.toString()}`), {
+  const res = await apiFetch(apiUrl(`/workout-sets/exercise-stats-batch?${qs.toString()}`), {
     cache: 'no-store',
     headers: await authHeaders(),
   });
@@ -749,7 +768,7 @@ export async function getWorkoutDailySummary(range: {
   to: string;
 }): Promise<WorkoutDaySummary[]> {
   const qs = new URLSearchParams({ from: range.from, to: range.to });
-  const res = await fetch(apiUrl(`/workout-sets/daily-summary?${qs.toString()}`), {
+  const res = await apiFetch(apiUrl(`/workout-sets/daily-summary?${qs.toString()}`), {
     cache: 'no-store',
     headers: await authHeaders(),
   });
@@ -765,7 +784,7 @@ export async function getWorkoutDailySummary(range: {
 // without re-serializing (and losing any nuance in Postgres numeric strings,
 // timestamp formatting, etc.).
 export async function getExportJson(): Promise<string> {
-  const res = await fetch(apiUrl('/export'), {
+  const res = await apiFetch(apiUrl('/export'), {
     cache: 'no-store',
     headers: await authHeaders(),
   });
@@ -783,7 +802,7 @@ export async function getWorkoutSessionContext(params: {
     exerciseIds: params.exerciseIds.join(','),
     beforeDate: params.beforeDate,
   });
-  const res = await fetch(apiUrl(`/workout-sets/session-context?${qs.toString()}`), {
+  const res = await apiFetch(apiUrl(`/workout-sets/session-context?${qs.toString()}`), {
     cache: 'no-store',
     headers: await authHeaders(),
   });
@@ -797,7 +816,7 @@ export async function getWorkoutSessionContext(params: {
 
 export async function getBlogSources(includeInactive = true): Promise<BlogSource[]> {
   const qs = includeInactive ? '' : '?isActive=true';
-  const res = await fetch(apiUrl(`/blog-sources${qs}`), {
+  const res = await apiFetch(apiUrl(`/blog-sources${qs}`), {
     cache: 'no-store',
     headers: await authHeaders(),
   });
@@ -811,7 +830,7 @@ export async function createBlogSource(input: {
   siteUrl?: string;
   isActive?: boolean;
 }): Promise<BlogSource> {
-  const res = await fetch(apiUrl('/blog-sources'), {
+  const res = await apiFetch(apiUrl('/blog-sources'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
     body: JSON.stringify(input),
@@ -824,7 +843,7 @@ export async function patchBlogSource(
   id: string,
   patch: Partial<Pick<BlogSource, 'name' | 'rssUrl' | 'siteUrl' | 'isActive' | 'sortOrder'>>,
 ): Promise<BlogSource> {
-  const res = await fetch(apiUrl(`/blog-sources/${id}`), {
+  const res = await apiFetch(apiUrl(`/blog-sources/${id}`), {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
     body: JSON.stringify(patch),
@@ -834,7 +853,7 @@ export async function patchBlogSource(
 }
 
 export async function deleteBlogSource(id: string): Promise<void> {
-  const res = await fetch(apiUrl(`/blog-sources/${id}`), {
+  const res = await apiFetch(apiUrl(`/blog-sources/${id}`), {
     method: 'DELETE',
     headers: await authHeaders(),
   });
@@ -853,7 +872,7 @@ export async function getBlogPosts(params: {
   if (params.limit !== undefined) qs.set('limit', String(params.limit));
   if (params.offset !== undefined) qs.set('offset', String(params.offset));
   const s = qs.toString();
-  const res = await fetch(apiUrl(`/blog-posts${s ? `?${s}` : ''}`), {
+  const res = await apiFetch(apiUrl(`/blog-posts${s ? `?${s}` : ''}`), {
     cache: 'no-store',
     headers: await authHeaders(),
   });
@@ -862,7 +881,7 @@ export async function getBlogPosts(params: {
 }
 
 export async function refreshBlogPosts(): Promise<BlogRefreshResult> {
-  const res = await fetch(apiUrl('/blog-posts/refresh'), {
+  const res = await apiFetch(apiUrl('/blog-posts/refresh'), {
     method: 'POST',
     headers: await authHeaders(),
   });
@@ -875,7 +894,7 @@ export async function refreshBlogPosts(): Promise<BlogRefreshResult> {
 // Returns null on 404 (no profile yet) so callers can distinguish "not
 // created" from "server error" without wrapping in try/catch.
 export async function getMyProfile(): Promise<Profile | null> {
-  const res = await fetch(apiUrl('/profiles/me'), {
+  const res = await apiFetch(apiUrl('/profiles/me'), {
     cache: 'no-store',
     headers: await authHeaders(),
   });
@@ -887,7 +906,7 @@ export async function getMyProfile(): Promise<Profile | null> {
 // Create-or-update. Used by signup to stamp the profile right after auth.
 // Throws HttpError(409) when the nickname clashes with another user's row.
 export async function upsertMyProfile(nickname: string): Promise<Profile> {
-  const res = await fetch(apiUrl('/profiles/me'), {
+  const res = await apiFetch(apiUrl('/profiles/me'), {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
     body: JSON.stringify({ nickname }),
@@ -899,7 +918,7 @@ export async function upsertMyProfile(nickname: string): Promise<Profile> {
 }
 
 export async function renameMyNickname(nickname: string): Promise<Profile> {
-  const res = await fetch(apiUrl('/profiles/me/nickname'), {
+  const res = await apiFetch(apiUrl('/profiles/me/nickname'), {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
     body: JSON.stringify({ nickname }),
@@ -934,7 +953,7 @@ export type PreferencesPatch = {
 };
 
 export async function patchMyPreferences(patch: PreferencesPatch): Promise<Profile> {
-  const res = await fetch(apiUrl('/profiles/me/preferences'), {
+  const res = await apiFetch(apiUrl('/profiles/me/preferences'), {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
     body: JSON.stringify(patch),
@@ -951,7 +970,7 @@ export async function patchMyPreferences(patch: PreferencesPatch): Promise<Profi
 // 계정 탈퇴. 성공 시 서버는 auth.users를 지우고 profiles·도메인 데이터가
 // FK CASCADE로 함께 정리. 클라는 응답 후 signOut → /login으로 이동.
 export async function deleteMyAccount(): Promise<void> {
-  const res = await fetch(apiUrl('/profiles/me'), {
+  const res = await apiFetch(apiUrl('/profiles/me'), {
     method: 'DELETE',
     headers: await authHeaders(),
   });
@@ -965,7 +984,7 @@ export async function checkNicknameAvailability(
   nickname: string,
 ): Promise<NicknameAvailability> {
   const qs = new URLSearchParams({ nickname });
-  const res = await fetch(apiUrl(`/profiles/check-nickname?${qs.toString()}`), {
+  const res = await apiFetch(apiUrl(`/profiles/check-nickname?${qs.toString()}`), {
     cache: 'no-store',
   });
   if (!res.ok) {
@@ -985,7 +1004,7 @@ export async function getDailyQuestions(
 ): Promise<RandomQuestion[]> {
   const qs = new URLSearchParams({ date });
   if (categories && categories.length > 0) qs.set('categories', categories.join(','));
-  const res = await fetch(apiUrl(`/questions/daily?${qs.toString()}`), {
+  const res = await apiFetch(apiUrl(`/questions/daily?${qs.toString()}`), {
     cache: 'no-store',
     headers: await authHeaders(),
   });
@@ -1009,7 +1028,7 @@ export async function getReviewQuestions(
   const url = qs.toString()
     ? apiUrl(`/questions/review?${qs.toString()}`)
     : apiUrl('/questions/review');
-  const res = await fetch(url, {
+  const res = await apiFetch(url, {
     cache: 'no-store',
     headers: await authHeaders(),
   });
@@ -1032,7 +1051,7 @@ export async function getFavoriteQuestions(
   const url = qs.toString()
     ? apiUrl(`/questions/favorites?${qs.toString()}`)
     : apiUrl('/questions/favorites');
-  const res = await fetch(url, {
+  const res = await apiFetch(url, {
     cache: 'no-store',
     headers: await authHeaders(),
   });
@@ -1049,7 +1068,7 @@ export async function setQuestionFavorite(
   id: string,
   isFavorite: boolean,
 ): Promise<{ id: string; isFavorite: boolean }> {
-  const res = await fetch(apiUrl(`/questions/${id}/favorite`), {
+  const res = await apiFetch(apiUrl(`/questions/${id}/favorite`), {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
     body: JSON.stringify({ isFavorite }),
@@ -1064,7 +1083,7 @@ export async function setQuestionFavorite(
 }
 
 export async function getQuestionDetail(id: string): Promise<QuestionDetail> {
-  const res = await fetch(apiUrl(`/questions/${id}`), {
+  const res = await apiFetch(apiUrl(`/questions/${id}`), {
     cache: 'no-store',
     headers: await authHeaders(),
   });
@@ -1078,7 +1097,7 @@ export async function logQuestion(
   id: string,
   status: QuestionStatus,
 ): Promise<QuestionLog> {
-  const res = await fetch(apiUrl(`/questions/${id}/log`), {
+  const res = await apiFetch(apiUrl(`/questions/${id}/log`), {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
     body: JSON.stringify({ status }),
@@ -1097,7 +1116,7 @@ export async function getQuestionHeatmap(range: {
   to: string;
 }): Promise<QuestionHeatmapEntry[]> {
   const qs = new URLSearchParams({ from: range.from, to: range.to });
-  const res = await fetch(apiUrl(`/questions/stats/heatmap?${qs.toString()}`), {
+  const res = await apiFetch(apiUrl(`/questions/stats/heatmap?${qs.toString()}`), {
     cache: 'no-store',
     headers: await authHeaders(),
   });
@@ -1108,7 +1127,7 @@ export async function getQuestionHeatmap(range: {
 }
 
 export async function getQuestionStatsSummary(): Promise<QuestionStatsSummary> {
-  const res = await fetch(apiUrl('/questions/stats/summary'), {
+  const res = await apiFetch(apiUrl('/questions/stats/summary'), {
     cache: 'no-store',
     headers: await authHeaders(),
   });
@@ -1119,7 +1138,7 @@ export async function getQuestionStatsSummary(): Promise<QuestionStatsSummary> {
 }
 
 export async function getQuestionCategoryStats(): Promise<QuestionCategoryStat[]> {
-  const res = await fetch(apiUrl('/questions/stats/categories'), {
+  const res = await apiFetch(apiUrl('/questions/stats/categories'), {
     cache: 'no-store',
     headers: await authHeaders(),
   });
@@ -1139,7 +1158,7 @@ export async function getAllQuestions(
   const url = qs.toString()
     ? apiUrl(`/questions?${qs.toString()}`)
     : apiUrl('/questions');
-  const res = await fetch(url, {
+  const res = await apiFetch(url, {
     cache: 'no-store',
     headers: await authHeaders(),
   });
@@ -1153,7 +1172,7 @@ export async function createQuestion(input: {
   tip?: string | null;
   categoryKey?: string | null;
 }): Promise<Question> {
-  const res = await fetch(apiUrl('/questions'), {
+  const res = await apiFetch(apiUrl('/questions'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
     body: JSON.stringify(input),
@@ -1171,7 +1190,7 @@ export async function patchQuestion(
     categoryKey?: string | null;
   },
 ): Promise<Question> {
-  const res = await fetch(apiUrl(`/questions/${id}`), {
+  const res = await apiFetch(apiUrl(`/questions/${id}`), {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
     body: JSON.stringify(patch),
@@ -1181,7 +1200,7 @@ export async function patchQuestion(
 }
 
 export async function deleteQuestion(id: string): Promise<void> {
-  const res = await fetch(apiUrl(`/questions/${id}`), {
+  const res = await apiFetch(apiUrl(`/questions/${id}`), {
     method: 'DELETE',
     headers: await authHeaders(),
   });
@@ -1191,7 +1210,7 @@ export async function deleteQuestion(id: string): Promise<void> {
 // --- question-categories (user-editable list backing questions.category_key) ---
 
 export async function getQuestionCategories(): Promise<QuestionCategory[]> {
-  const res = await fetch(apiUrl('/question-categories'), {
+  const res = await apiFetch(apiUrl('/question-categories'), {
     cache: 'no-store',
     headers: await authHeaders(),
   });
@@ -1204,7 +1223,7 @@ export async function createQuestionCategory(input: {
   label: string;
   sortOrder?: number;
 }): Promise<QuestionCategory> {
-  const res = await fetch(apiUrl('/question-categories'), {
+  const res = await apiFetch(apiUrl('/question-categories'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
     body: JSON.stringify(input),
@@ -1217,7 +1236,7 @@ export async function patchQuestionCategory(
   id: string,
   patch: { label?: string; sortOrder?: number },
 ): Promise<QuestionCategory> {
-  const res = await fetch(apiUrl(`/question-categories/${id}`), {
+  const res = await apiFetch(apiUrl(`/question-categories/${id}`), {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
     body: JSON.stringify(patch),
@@ -1228,7 +1247,7 @@ export async function patchQuestionCategory(
 }
 
 export async function deleteQuestionCategory(id: string): Promise<void> {
-  const res = await fetch(apiUrl(`/question-categories/${id}`), {
+  const res = await apiFetch(apiUrl(`/question-categories/${id}`), {
     method: 'DELETE',
     headers: await authHeaders(),
   });
@@ -1242,7 +1261,7 @@ export async function listDocuments(kind?: DocumentKind): Promise<Document[]> {
   const qs = new URLSearchParams();
   if (kind) qs.set('kind', kind);
   const url = apiUrl(`/documents${qs.size ? `?${qs.toString()}` : ''}`);
-  const res = await fetch(url, {
+  const res = await apiFetch(url, {
     cache: 'no-store',
     headers: await authHeaders(),
   });
@@ -1255,7 +1274,7 @@ export async function listDocuments(kind?: DocumentKind): Promise<Document[]> {
 export async function initDocumentUpload(
   input: InitDocumentInput,
 ): Promise<InitDocumentResult> {
-  const res = await fetch(apiUrl('/documents/init'), {
+  const res = await apiFetch(apiUrl('/documents/init'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
     body: JSON.stringify(input),
@@ -1278,7 +1297,7 @@ export async function uploadDocumentFile(
   uploadUrl: string,
   file: File,
 ): Promise<void> {
-  const res = await fetch(uploadUrl, {
+  const res = await apiFetch(uploadUrl, {
     method: 'PUT',
     headers: { 'Content-Type': file.type || 'application/octet-stream' },
     body: file,
@@ -1292,7 +1311,7 @@ export async function uploadDocumentFile(
 // 업로드 2단계 — 파일이 실제로 올라간 걸 서버가 확인하고 storage_path를 채움.
 // 이걸 안 부르면(올리다 멈춤) 목록에 "올리다 멈춤"으로 남음.
 export async function completeDocumentUpload(id: string): Promise<Document> {
-  const res = await fetch(apiUrl(`/documents/${id}/complete`), {
+  const res = await apiFetch(apiUrl(`/documents/${id}/complete`), {
     method: 'POST',
     headers: await authHeaders(),
   });
@@ -1307,7 +1326,7 @@ export async function createLinkDocument(input: {
   url: string;
   notes?: string;
 }): Promise<Document> {
-  const res = await fetch(apiUrl('/documents/link'), {
+  const res = await apiFetch(apiUrl('/documents/link'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
     body: JSON.stringify(input),
@@ -1332,7 +1351,7 @@ export async function patchDocument(
   id: string,
   patch: DocumentPatch,
 ): Promise<Document> {
-  const res = await fetch(apiUrl(`/documents/${id}`), {
+  const res = await apiFetch(apiUrl(`/documents/${id}`), {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
     body: JSON.stringify(patch),
@@ -1347,7 +1366,7 @@ export async function patchDocument(
 }
 
 export async function deleteDocument(id: string): Promise<void> {
-  const res = await fetch(apiUrl(`/documents/${id}`), {
+  const res = await apiFetch(apiUrl(`/documents/${id}`), {
     method: 'DELETE',
     headers: await authHeaders(),
   });
@@ -1363,7 +1382,7 @@ export async function deleteDocument(id: string): Promise<void> {
 export async function getDocumentDownloadUrl(
   id: string,
 ): Promise<{ url: string; expiresAt: string }> {
-  const res = await fetch(apiUrl(`/documents/${id}/download`), {
+  const res = await apiFetch(apiUrl(`/documents/${id}/download`), {
     cache: 'no-store',
     headers: await authHeaders(),
   });
@@ -1386,7 +1405,7 @@ export interface ListAdminUsersOptions {
 }
 
 export async function submitFeedback(input: CreateFeedbackInput): Promise<Feedback> {
-  const res = await fetch(apiUrl('/feedback'), {
+  const res = await apiFetch(apiUrl('/feedback'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
     body: JSON.stringify(input),
@@ -1398,7 +1417,7 @@ export async function submitFeedback(input: CreateFeedbackInput): Promise<Feedba
 }
 
 export async function listAdminFeedback(): Promise<AdminFeedback[]> {
-  const res = await fetch(apiUrl('/admin/feedback'), {
+  const res = await apiFetch(apiUrl('/admin/feedback'), {
     cache: 'no-store',
     headers: await authHeaders(),
   });
@@ -1412,7 +1431,7 @@ export async function listAdminFeedback(): Promise<AdminFeedback[]> {
 }
 
 export async function deleteFeedbackAsAdmin(id: string): Promise<void> {
-  const res = await fetch(apiUrl(`/admin/feedback/${id}`), {
+  const res = await apiFetch(apiUrl(`/admin/feedback/${id}`), {
     method: 'DELETE',
     headers: await authHeaders(),
   });
@@ -1425,7 +1444,7 @@ export async function deleteFeedbackAsAdmin(id: string): Promise<void> {
 }
 
 export async function getAdminStatsOverview(): Promise<AdminStatsOverview> {
-  const res = await fetch(apiUrl('/admin/stats/overview'), {
+  const res = await apiFetch(apiUrl('/admin/stats/overview'), {
     cache: 'no-store',
     headers: await authHeaders(),
   });
@@ -1449,7 +1468,7 @@ export async function listAdminUsers(
   const url = qs.toString()
     ? apiUrl(`/admin/users?${qs.toString()}`)
     : apiUrl('/admin/users');
-  const res = await fetch(url, {
+  const res = await apiFetch(url, {
     cache: 'no-store',
     headers: await authHeaders(),
   });
@@ -1463,7 +1482,7 @@ export async function banUser(
   id: string,
   durationHours: BanDurationHours,
 ): Promise<{ id: string; bannedUntil: string | null }> {
-  const res = await fetch(apiUrl(`/admin/users/${id}/ban`), {
+  const res = await apiFetch(apiUrl(`/admin/users/${id}/ban`), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
     body: JSON.stringify({ durationHours }),
@@ -1477,7 +1496,7 @@ export async function banUser(
 export async function unbanUser(
   id: string,
 ): Promise<{ id: string; bannedUntil: string | null }> {
-  const res = await fetch(apiUrl(`/admin/users/${id}/unban`), {
+  const res = await apiFetch(apiUrl(`/admin/users/${id}/unban`), {
     method: 'POST',
     headers: await authHeaders(),
   });
@@ -1488,7 +1507,7 @@ export async function unbanUser(
 }
 
 export async function deleteUserAsAdmin(id: string): Promise<void> {
-  const res = await fetch(apiUrl(`/admin/users/${id}`), {
+  const res = await apiFetch(apiUrl(`/admin/users/${id}`), {
     method: 'DELETE',
     headers: await authHeaders(),
   });
@@ -1498,7 +1517,7 @@ export async function deleteUserAsAdmin(id: string): Promise<void> {
 }
 
 export async function listAllAnnouncements(): Promise<AdminAnnouncement[]> {
-  const res = await fetch(apiUrl('/admin/announcements'), {
+  const res = await apiFetch(apiUrl('/admin/announcements'), {
     cache: 'no-store',
     headers: await authHeaders(),
   });
@@ -1514,7 +1533,7 @@ export async function listAllAnnouncements(): Promise<AdminAnnouncement[]> {
 export async function createAnnouncement(
   input: CreateAnnouncementInput,
 ): Promise<AdminAnnouncement> {
-  const res = await fetch(apiUrl('/admin/announcements'), {
+  const res = await apiFetch(apiUrl('/admin/announcements'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
     body: JSON.stringify(input),
@@ -1532,7 +1551,7 @@ export async function patchAnnouncement(
   id: string,
   input: UpdateAnnouncementInput,
 ): Promise<AdminAnnouncement> {
-  const res = await fetch(apiUrl(`/admin/announcements/${id}`), {
+  const res = await apiFetch(apiUrl(`/admin/announcements/${id}`), {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
     body: JSON.stringify(input),
@@ -1547,7 +1566,7 @@ export async function patchAnnouncement(
 }
 
 export async function deleteAnnouncement(id: string): Promise<void> {
-  const res = await fetch(apiUrl(`/admin/announcements/${id}`), {
+  const res = await apiFetch(apiUrl(`/admin/announcements/${id}`), {
     method: 'DELETE',
     headers: await authHeaders(),
   });
@@ -1564,7 +1583,7 @@ export async function deleteAnnouncement(id: string): Promise<void> {
 // 활성 + 기간 매치 + 나에게 노출되는 공지 전부. 읽음 시점은 readAt에 담김
 // (null=미읽음). 인박스 스타일 렌더에 사용.
 export async function getMyAnnouncements(): Promise<UserAnnouncement[]> {
-  const res = await fetch(apiUrl('/announcements'), {
+  const res = await apiFetch(apiUrl('/announcements'), {
     cache: 'no-store',
     headers: await authHeaders(),
   });
@@ -1578,7 +1597,7 @@ export async function getMyAnnouncements(): Promise<UserAnnouncement[]> {
 }
 
 export async function markAnnouncementRead(id: string): Promise<void> {
-  const res = await fetch(apiUrl(`/announcements/${id}/read`), {
+  const res = await apiFetch(apiUrl(`/announcements/${id}/read`), {
     method: 'POST',
     headers: await authHeaders(),
   });

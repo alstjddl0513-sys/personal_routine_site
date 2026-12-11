@@ -82,6 +82,10 @@ const MANAGEMENT_GROUPS: {
   },
 ];
 
+export const metadata = {
+  title: '설정 · Rally',
+};
+
 // 가운데 한 열(본문 최대 720px — 좌우 여백 포함 800). 옆에 다른 내용이 없어서 왼쪽 정렬이면 넓은 화면에서 오른쪽이 크게 빔 — 읽고 고르는 화면이라 넓히지 않음.
 // 모바일 관리자 입구는 더보기 시트의 '관리자 페이지' 줄(닉네임은 아래 계정 › 닉네임).
 export default function SettingsPage() {

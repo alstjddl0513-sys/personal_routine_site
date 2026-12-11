@@ -127,6 +127,7 @@
 - 상황: `db:migrate`가 `CREATE SCHEMA "drizzle"`에서 FATAL. 연결 문자열은 그대로인데 REST(`<ref>.supabase.co/rest/v1/`)는 401로 정상 응답
 - 원인: 프로젝트 자체는 살아 있지만 pooler(Supavisor) 쪽에 tenant가 아직 안 잡힌 상태. Dashboard에서 프로젝트 상태 확인·복구 직후 발생
 - 해결: Dashboard에서 프로젝트 Healthy 확인 후 잠시 기다렸다 재시도 → 해결. 재시도 후 0029 DDL은 반영됐는데 트래킹 row만 빠진 상태였음 → `information_schema`/`pg_constraint`로 DDL 확인 후 트래킹 수동 INSERT(아래 "Prod 마이그레이션 실패 후..." 절차와 동일)
+- 변형(2026-11-27): `/health`가 `db: error`, 같은 에러 + `<ref>.supabase.co` DNS 자체가 안 풀림 → 무료 티어 7일 미사용 일시정지(로컬 dev 프로젝트, 열흘 미사용). Dashboard에서 Restore → Healthy 뒤 API 재시작
 
 ## NestJS
 
@@ -302,6 +303,15 @@
 - 원인: Next는 `cookies()`·`no-store` fetch 같은 요청 시점 API를 만나면 내부 에러를 던져 동적 렌더로 전환하는데, 앱의 catch가 그걸 삼킴. 다른 곳의 비보호 `cookies()` 덕에 우연히 `ƒ`로 잡혔을 뿐, 아니면 에러 상태가 정적 HTML로 굳을 수 있음
 - 해결: catch 첫 줄에서 `unstable_rethrow(e)`(`next/navigation`) 후 처리(`lib/today-data.ts`의 `settle`). `.catch(() => null)` 패턴도 같은 문제라 함께 교체
 
+### 통계 탭으로 갈 때 '루틴 트래커' 같은 부모 제목 로딩이 먼저 깜빡임
+- 상황: `/jobs` → `/routines/statistics` 이동 시 `routines/loading.tsx`(트래커 틀)가 잠깐 뜬 뒤 통계 로딩으로 바뀜
+- 원인: 부모 세그먼트의 `loading.tsx`는 하위 라우트까지 Suspense로 감쌈 — 형제 탭인데도 부모 로딩이 먼저 걸림
+- 해결: 부모 `page.tsx` · `loading.tsx`를 route group `(index)/`로 옮겨 그 페이지에만 걸리게(URL 그대로). 하위에 loading이 없던 곳(`jobs/statistics`)은 새로 추가. 옮긴 뒤 `.next/types`가 옛 경로를 가리켜 tsc가 깨지면 `next typegen`
+
+### 로그인 후 '로그인 중'에서 멈췄다가 새로고침하면 풀림
+- 원인: 로그인 성공 직후 `router.replace(next)` + `router.refresh()`를 연달아 불러 이동과 새로고침이 경쟁
+- 해결: `window.location.replace(next)` 한 번(전체 이동이라 새 세션 쿠키로 서버가 처음부터 그림). 가입 · 비번 재설정 완료도 같게
+
 ## Windows 개발환경
 
 ### `curl -d '{"name":"한글"}'`가 DB에 mojibake로 저장됨
@@ -325,6 +335,11 @@
 - 해결: `netstat -ano | grep ":3001.*LISTENING"`으로 PID 찾고 `taskkill //PID <pid> //F`
 
 ## 프론트 UX/CSS
+
+### 가로 스크롤 칩 줄에서 칩 누름 자리(`::before`)가 안 넓어짐
+- 상황: `HIT_AREA_CHIP`(위아래 2px)을 붙였는데 모바일 학습 칩 위쪽 1.5px을 누르면 칩이 아님
+- 원인: `overflow-x: auto`면 `overflow-y`도 auto가 되어 칩 줄 밖으로 나간 `::before`가 잘림
+- 해결: 그 스크롤 줄에 `py-0.5 -my-0.5`(자리 그대로, 안쪽 여백만) — 학습 · 블로그 · 설정 질문 칩 줄
 
 ### 모바일에서 한글 안내 문구가 글자 단위로 쪼개짐
 - 상황: 좁은 화면에서 한글 어절 끝에서 글자 사이 개행 ("버튼" → "버\n튼")
@@ -433,11 +448,16 @@
   7. 검증: 트래킹 개수 · `is_nullable='NO'` · `rowsecurity=true` 예상치 대조
 - 재발 방지: prod 마이그 실행 전 `db:generate`로 "No schema changes" 확인, 대규모 마이그는 **파일을 하나씩** 개별 실행. [release.md](./release.md#마이그가-여러-개-쌓였을-때) 참고
 
+### 운영에서 "구글로 계속하기"가 localhost로 돌아감
+- 상황: Google 인증 · Supabase `/callback`까지 성공(Auth Logs)했는데 사이트로 안 돌아옴. 모든 요청 referer가 `http://localhost:3000`
+- 원인: prod 프로젝트 Site URL이 localhost였고, 콜백 `https://rallyweb-lac.vercel.app/auth/callback`이 Redirect URLs 허용 목록에 없어서 Supabase가 Site URL로 되돌려 보냄(도메인 바꾼 뒤 갱신 누락)
+- 해결: prod → Authentication → URL Configuration에서 Site URL을 운영 주소로, Redirect URLs에 `https://rallyweb-lac.vercel.app/**` 추가(2026-12-12). 도메인 바꿀 때 이 두 칸도 같이
+
 ### Supabase 비번 재설정 메일이 안 옴 (built-in SMTP 실질 사용 불가)
 - 상황: `/forgot-password` 요청 → Auth Logs `POST /auth/v1/recover` 200 정상 → 받은편지함/스팸 어디에도 메일 없음
 - 원인: Supabase가 2024~2025년 정책 변경으로 **custom SMTP 없이는 built-in email이 시간당 2통 수준 + 딜리버리 자주 실패**. `recover`는 계정 존재/발송 성공 무관하게 항상 200 반환(계정 유출 방지)이라 앱에선 에러 감지 불가
-- 해결: **Resend 같은 custom SMTP 세팅이 사실상 필수**. Resend 무료 3000통/월, 발신 도메인 없으면 `onboarding@resend.dev`로 테스트 가능. Supabase Auth → Emails → SMTP Settings에 host `smtp.resend.com` · port 465 · user `resend` · password `<API key>`
-- 우회(1인 앱): 재설정 flow를 login에서 노출 안 함(`/forgot-password` 코드는 남기고 진입 링크만 제거). 비번 잊으면 Supabase 콘솔 admin으로 강제 변경. 다인화 후 Resend 붙이고 링크 추가
+- 해결: **Resend 같은 custom SMTP 세팅이 사실상 필수**. Resend 무료 3000통/월, 발신 도메인 없으면 `onboarding@resend.dev`로 테스트 가능 — 단 **내 계정 메일로만** 가서 남에게 보내려면 도메인 인증 필요. Supabase Auth → Emails → SMTP Settings에 host `smtp.resend.com` · port 465 · user `resend` · password `<API key>`. 도메인이 없으면 Gmail SMTP(`smtp.gmail.com` · 465 · 앱 비밀번호, 하루 500통)로 대신
+- 지금 상태(2026-12-07): #205에서 로그인 화면 "비밀번호를 잊었나요?" 링크를 다시 노출했지만 SMTP는 아직 안 붙음 → 성공 화면만 뜨고 메일은 안 감. Gmail SMTP로 붙이는 계획 확정 · 작업 대기. 그 전까지 비번 잊은 사용자는 Supabase 콘솔 admin으로 강제 변경
 
 ## 시드 / 데이터 관리
 

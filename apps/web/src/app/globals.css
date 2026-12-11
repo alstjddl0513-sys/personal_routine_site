@@ -223,6 +223,15 @@ body {
   overflow-wrap: break-word;
 }
 
+/* 누를 수 있는 건 손가락 커서 — Tailwind v4 preflight는 button을 default로 둠.
+   base 층이라 cursor-help · cursor-default 같은 유틸리티가 있으면 그쪽이 이김 */
+@layer base {
+  button:not(:disabled),
+  [role='button'] {
+    cursor: pointer;
+  }
+}
+
 /* 관리자 구역 — 안에서는 '지금 누를 색'(채운 버튼 · 체크 · 라디오 · 입력 포커스 · 포커스 링)을 숲색 대신 청록으로.
    @theme inline이라 유틸리티가 var(--rally-*)를 바로 읽어서 여기서 덮으면 그 안에만 적용됨.
    본문 래퍼(admin/layout) + body로 빠지는 창 · 드롭다운(Portal의 PortalScope)에 같은 클래스. 경고(alert)는 그대로 */

@@ -189,7 +189,7 @@ export function RoutineTable({ blocks, checks, days, todayIso }: Props) {
   return (
     <section
       aria-labelledby="routine-week-title"
-      className="hidden flex-col gap-3 md:order-2 md:flex"
+      className="hidden flex-col gap-3 md:flex"
     >
       <h2 id="routine-week-title" className="text-[17px] font-bold text-heading">
         이번 주 루틴

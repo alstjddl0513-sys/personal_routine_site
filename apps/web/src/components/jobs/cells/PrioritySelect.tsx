@@ -8,11 +8,11 @@ import { Select } from '../../ui/Select';
 import { HoverChevron, TABLE_TRIGGER } from './table-style';
 
 // 긴급만 마감색으로 튀게. 상 · 하가 비슷한 회색이라 구분이 안 됐음 → 상은 진하게(본문 색 · 600),
-// 하는 흐리게(ink-faint). 표와 모바일 카드가 같이 씀.
+// 하는 한 단계 흐리게(ink-muted — ink-faint는 값 글자로 쓰기엔 대비가 모자람). 표와 모바일 카드가 같이 씀.
 export const PRIORITY_TONE: Record<Priority, string> = {
   urgent: 'font-semibold text-alert',
   important: 'font-semibold text-ink',
-  normal: 'text-ink-faint',
+  normal: 'text-ink-muted',
 };
 const OPTIONS = PRIORITY_VALUES.map((v) => ({
   value: v,

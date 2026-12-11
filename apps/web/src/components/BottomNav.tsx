@@ -3,6 +3,7 @@
 import { useCallback, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { isAuthPath } from '../lib/auth-paths';
 import {
   BookOpen,
   Briefcase,
@@ -56,6 +57,8 @@ export function BottomNav() {
     // 닫으면 연 버튼으로 포커스 복귀(모바일 사파리는 탭해도 버튼에 포커스가 안 가서 직접)
     moreRef.current?.focus();
   }, []);
+
+  if (isAuthPath(pathname)) return null;
 
   return (
     <>

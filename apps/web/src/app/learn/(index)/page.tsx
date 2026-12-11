@@ -4,16 +4,16 @@ import {
   getDailyQuestions,
   getMyProfile,
   getQuestionCategories,
-} from '../../lib/api';
-import { readCookieCategories } from '../../lib/learn-categories';
-import { todayInSeoul, toISODate } from '../../lib/routines-week';
+} from '../../../lib/api';
+import { readCookieCategories } from '../../../lib/learn-categories';
+import { todayInSeoul, toISODate } from '../../../lib/routines-week';
 import Link from 'next/link';
 import {
   CategoryFilterChips,
   ShowAllCategoriesButton,
-} from '../../components/learn/CategoryFilterChips';
-import { LearnEmpty } from '../../components/learn/LearnEmpty';
-import { QuestionCard } from '../../components/learn/QuestionCard';
+} from '../../../components/learn/CategoryFilterChips';
+import { LearnEmpty } from '../../../components/learn/LearnEmpty';
+import { QuestionCard } from '../../../components/learn/QuestionCard';
 
 export const metadata = {
   title: '오늘의 학습 · Rally',

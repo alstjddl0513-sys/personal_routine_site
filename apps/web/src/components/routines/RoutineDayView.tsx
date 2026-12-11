@@ -269,7 +269,7 @@ export function RoutineDayView({ blocks, checks, days }: Props) {
   const nextSortOrder = (rows.length ? Math.max(...rows.map((b) => b.sortOrder)) : -1) + 1;
 
   return (
-    <div className="order-1 flex flex-col gap-3 font-plex md:hidden">
+    <div className="flex flex-col gap-3 font-plex md:hidden">
       {/* 요일 7칸 — 오늘 = 숫자 원, 고른 날 = 칸 바탕, 그날 상태 = 아래 점. 자리를 나눠서 겹쳐도 안 헷갈림 */}
       <nav
         aria-label="요일 선택"
@@ -300,7 +300,7 @@ export function RoutineDayView({ blocks, checks, days }: Props) {
               <span className="text-[11.5px] leading-none">{dowLabel(d)}</span>
               <span
                 className={`inline-flex h-6.5 w-6.5 items-center justify-center rounded-full text-[15px] leading-none tabular-nums ${
-                  isToday ? 'bg-button font-bold text-white dark:text-paper' : selected ? '' : 'text-ink'
+                  isToday ? 'bg-button font-bold text-white' : selected ? '' : 'text-ink'
                 }`}
               >
                 {d.getDate()}

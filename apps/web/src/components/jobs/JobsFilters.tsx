@@ -11,6 +11,7 @@ import {
   SlidersHorizontal,
   X,
 } from 'lucide-react';
+import { HIT_AREA_CHIP } from '../ui/hitArea';
 import {
   APPLICATION_STATUS_LABELS,
   APPLICATION_STATUS_VALUES,
@@ -240,7 +241,7 @@ export function JobsFilters({
             <SlidersHorizontal className="h-4 w-4" aria-hidden />
             필터
             {mobileFilterCount > 0 ? (
-              <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-button px-1.5 text-[11px] font-semibold text-white dark:text-paper">
+              <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-button px-1.5 text-[11px] font-semibold text-white">
                 {mobileFilterCount}
               </span>
             ) : null}
@@ -319,7 +320,7 @@ export function JobsFilters({
             trailing={
               <Link
                 href="/settings/company-types"
-                className="ml-auto inline-flex min-h-9 items-center gap-1 rounded px-2 text-[13px] text-ink-muted hover:text-ink"
+                className="ml-auto inline-flex min-h-10 items-center gap-1 rounded px-2 text-[13px] text-ink-muted hover:text-ink"
               >
                 <Settings2 className="h-3.5 w-3.5" aria-hidden />
                 유형 관리
@@ -399,7 +400,7 @@ export function JobsFilters({
             <button
               type="button"
               onClick={clearAll}
-              className="inline-flex min-h-9 cursor-pointer items-center gap-1 rounded-md px-2.5 text-sm font-medium text-heading hover:bg-row-hover"
+              className="inline-flex min-h-10 cursor-pointer items-center gap-1 rounded-md px-2.5 text-sm font-medium text-heading hover:bg-row-hover"
             >
               <X className="h-3.5 w-3.5" aria-hidden />
               필터 초기화
@@ -459,7 +460,7 @@ function Chip({
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`inline-flex min-h-9 cursor-pointer items-center gap-1.75 rounded-full border px-3 text-sm transition-colors ${
+      className={`inline-flex min-h-9 cursor-pointer items-center gap-1.75 rounded-full border px-3 text-sm transition-colors ${HIT_AREA_CHIP} ${
         active
           ? 'border-chip-on-border bg-chip-on-bg font-semibold text-chip-on-fg'
           : 'border-btn-border bg-btn-bg text-ink-soft hover:border-heading'

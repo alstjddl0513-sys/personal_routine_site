@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { createSupabaseBrowserClient } from './supabase/client';
 import { getMyProfile } from './api';
+import { ADMIN_HINT_COOKIE } from './auth-paths';
 
 // 관리자 여부 — 사이드바 '관리자 페이지' 줄과 모바일 더보기 시트가 같이 씀. 로그인/로그아웃 때마다 다시 확인.
 // 링크를 보일지만 정함 — 실제 API는 AdminGuard가 다시 검사해서 클라 조작은 의미 없음.
@@ -24,8 +25,15 @@ function checkAdmin(userId: string): Promise<boolean> {
   return entry.p;
 }
 
-export function useIsAdmin(): boolean {
-  const [isAdmin, setIsAdmin] = useState(false);
+// 표시용 힌트 쿠키(이름은 auth-paths.ts — 서버 layout도 읽어서 'use client' 밖에 둠)
+function writeAdminHint(admin: boolean) {
+  document.cookie = admin
+    ? `${ADMIN_HINT_COOKIE}=1; path=/; max-age=${60 * 60 * 24 * 30}; samesite=lax`
+    : `${ADMIN_HINT_COOKIE}=; path=/; max-age=0; samesite=lax`;
+}
+
+export function useIsAdmin(initial = false): boolean {
+  const [isAdmin, setIsAdmin] = useState(initial);
 
   useEffect(() => {
     const supabase = createSupabaseBrowserClient();
@@ -37,10 +45,12 @@ export function useIsAdmin(): boolean {
       } = await supabase.auth.getUser();
       if (!user) {
         shared = null;
+        writeAdminHint(false);
         if (!cancelled) setIsAdmin(false);
         return;
       }
       const admin = await checkAdmin(user.id);
+      writeAdminHint(admin);
       if (!cancelled) setIsAdmin(admin);
     }
 

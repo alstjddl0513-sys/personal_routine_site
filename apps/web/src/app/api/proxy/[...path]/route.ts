@@ -1,11 +1,26 @@
 import { NextRequest } from 'next/server';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { UPSTREAM_ERROR_HEADER, UPSTREAM_ERROR_MESSAGE } from '@/lib/api-errors';
 
 // Server-side proxy so client-side mutations never see the raw upstream
 // token. SSR fetches skip this route (see lib/api.ts — they hit the
 // upstream directly and attach the Bearer token themselves).
 
 const UPSTREAM = process.env.API_INTERNAL_URL ?? 'http://localhost:3001';
+
+// API가 잠들었거나(Render 무료 · 깨는 데 30~50초) 죽어 있으면 저장이 하염없이 멈추지
+// 않게 이만큼만 기다림. 넘으면 504, 연결 자체가 안 되면 502 — 화면은 lib/api.ts의
+// apiFetch가 이 헤더를 보고 "다시 해보세요" 알림(ApiErrorNotice)을 띄움.
+const UPSTREAM_TIMEOUT_MS = 20_000;
+// Vercel이 위 타임아웃보다 먼저 함수를 끊어 자기 HTML 504를 내지 않게.
+export const maxDuration = 30;
+
+function upstreamError(status: 502 | 504): Response {
+  return Response.json(
+    { message: UPSTREAM_ERROR_MESSAGE },
+    { status, headers: { [UPSTREAM_ERROR_HEADER]: '1', 'cache-control': 'no-store' } },
+  );
+}
 
 // Headers that must NOT be forwarded upstream. host/content-length change
 // per hop; the remaining ones are Next.js/Vercel-injected metadata that
@@ -63,12 +78,23 @@ async function handle(
   const body =
     req.method === 'GET' || req.method === 'HEAD' ? undefined : await req.arrayBuffer();
 
-  const upstreamRes = await fetch(upstreamUrl, {
-    method: req.method,
-    headers,
-    body,
-    cache: 'no-store',
-  });
+  let upstreamRes: Response;
+  try {
+    upstreamRes = await fetch(upstreamUrl, {
+      method: req.method,
+      headers,
+      body,
+      cache: 'no-store',
+      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+    });
+  } catch (err) {
+    const timedOut = err instanceof DOMException && err.name === 'TimeoutError';
+    console.error(
+      `[api/proxy] ${req.method} /${path.join('/')} ${timedOut ? 'timed out' : 'failed'}`,
+      err,
+    );
+    return upstreamError(timedOut ? 504 : 502);
+  }
 
   const outHeaders = new Headers();
   for (const [k, v] of upstreamRes.headers) {

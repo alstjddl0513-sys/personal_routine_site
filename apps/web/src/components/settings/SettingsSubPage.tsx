@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { ChevronLeft } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { HIT_AREA_Y } from '../ui/hitArea';
 
 // 설정 하위 화면 공통 — 설정 첫 화면과 같은 가운데 800px 한 열.
 // 머리: "‹ 설정" → 제목 26px → 설명 한 줄. 본문 블록 간격 20px.
@@ -19,7 +20,7 @@ export function SettingsSubPage({
         <header className="flex flex-col items-start gap-1">
           <Link
             href="/settings"
-            className="-ml-1 inline-flex h-8 items-center gap-0.5 rounded-md px-1 text-sm text-btn-fg outline-none hover:text-heading focus-visible:shadow-[0_0_0_2px_var(--rally-chip-on-border)]"
+            className={`-ml-1 inline-flex h-8 items-center ${HIT_AREA_Y} gap-0.5 rounded-md px-1 text-sm text-btn-fg outline-none hover:text-heading focus-visible:shadow-[0_0_0_2px_var(--rally-chip-on-border)]`}
           >
             <ChevronLeft className="h-4 w-4" aria-hidden />
             설정

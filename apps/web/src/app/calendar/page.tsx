@@ -17,6 +17,10 @@ function first(raw: string | string[] | undefined): string | undefined {
 
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
+export const metadata = {
+  title: '캘린더 · Rally',
+};
+
 export default async function CalendarPage({
   searchParams,
 }: PageProps<'/calendar'>) {

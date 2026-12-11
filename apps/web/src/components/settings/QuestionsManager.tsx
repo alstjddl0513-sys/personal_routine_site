@@ -162,7 +162,7 @@ export function QuestionsManager({
             질문 <span className="font-bold text-ink-strong">{visibleRows.length}개</span>
           </p>
           {/* 모바일은 가로로 넘기는 한 줄(학습 · 블로그 칩과 같음) */}
-          <div className="no-scrollbar -mx-4 flex items-center gap-2 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:overflow-visible md:px-0">
+          <div className="no-scrollbar -mx-4 -my-0.5 flex items-center gap-2 overflow-x-auto px-4 py-0.5 md:mx-0 md:flex-wrap md:overflow-visible md:px-0">
             {filterChips.map((c) => (
               <ChipButton
                 key={c.key}

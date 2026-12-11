@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useRef, useState, type SubmitEvent, type ReactNode } from 'react';
-import { useRouter } from 'next/navigation';
 import { Check, Dices, Loader2, Mail, X } from 'lucide-react';
 import { GoogleButton, OrDivider } from '@/components/auth/GoogleButton';
 import {
@@ -43,7 +42,6 @@ function validateNicknameShape(value: string): NicknameStatus | null {
 }
 
 export default function SignupPage() {
-  const router = useRouter();
 
   const [email, setEmail] = useState('');
   const [nickname, setNickname] = useState('');
@@ -132,8 +130,8 @@ export default function SignupPage() {
         setSubmitting(false);
         return;
       }
-      router.replace('/today');
-      router.refresh();
+      // 전체 이동 한 번 — replace + refresh가 겹쳐 멈추지 않게(로그인과 같음)
+      window.location.replace('/today');
     } catch {
       setError('연결이 잠깐 끊겼어요. 잠시 후 다시 해보세요.');
       setSubmitting(false);

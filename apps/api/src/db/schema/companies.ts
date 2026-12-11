@@ -105,6 +105,8 @@ export const companies = pgTable(
       .defaultNow(),
   },
   (t) => [
+    // 모든 목록 조회가 owner_id로 거름(다인화 후 전체 스캔 방지).
+    index('companies_owner_idx').on(t.ownerId),
     // 문서별 제출 회사 수(submittedCount)와 문서 삭제 시 SET NULL이 이 컬럼으로 조회.
     index('companies_resume_document_idx').on(t.resumeDocumentId),
     index('companies_portfolio_document_idx').on(t.portfolioDocumentId),

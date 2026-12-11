@@ -110,7 +110,6 @@ export function MobileJobCard({
                 iso={c.applicationDeadline}
                 rolling={c.isRolling}
                 closed={CLOSED_STATUSES.includes(status)}
-                pastCompact
               />
             </span>
           </span>

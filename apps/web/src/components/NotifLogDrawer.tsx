@@ -11,6 +11,7 @@ import {
   Dumbbell,
   ListChecks,
   Sun,
+  Trash2,
   Trophy,
   X,
   type LucideIcon,
@@ -291,7 +292,7 @@ export function NotifLogDrawer({ open, onClose, onOpenSettings }: Props) {
           <div className="mx-5 mb-3 flex flex-none items-center gap-2.5 rounded-md border border-divider bg-thead px-3 py-2.5">
             <Bell className="h-4 w-4 shrink-0 text-ink-muted" aria-hidden />
             <p className="min-w-0 flex-1 text-[13.5px] text-ink-soft">알림이 꺼져 있어요.</p>
-            <button type="button" onClick={onOpenSettings} className={`${BUTTON_SECONDARY} min-h-9! shrink-0`}>
+            <button type="button" onClick={onOpenSettings} className={`${BUTTON_SECONDARY} shrink-0`}>
               알림 설정하기
             </button>
           </div>
@@ -347,7 +348,7 @@ export function NotifLogDrawer({ open, onClose, onOpenSettings }: Props) {
   );
 }
 
-// 알림 줄 — 줄(아이콘 · 글자)이 관련 화면으로 가는 버튼, ✕는 그 밖에(눌러도 이동 X).
+// 알림 줄 — 줄(아이콘 · 글자)이 관련 화면으로 가는 버튼, 🗑(40px)은 그 밖에(눌러도 이동 X).
 // hover · 키보드 포커스 때 row-hover + 제목 밑줄 + › 보임. ✕는 늘 보임(키보드 · 터치에서도 찾게).
 function LogRow({
   entry,
@@ -393,9 +394,9 @@ function LogRow({
         onClick={onRemove}
         aria-label="이 알림 삭제"
         title="이 알림 삭제"
-        className="-mt-1.5 inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-icon-faint outline-none hover:text-ink-muted focus-visible:shadow-[inset_0_0_0_2px_var(--rally-chip-on-border)]"
+        className="-mt-2.5 -mr-1 inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-md text-icon-faint outline-none hover:text-ink-muted focus-visible:shadow-[inset_0_0_0_2px_var(--rally-chip-on-border)]"
       >
-        <X className="h-4 w-4" aria-hidden />
+        <Trash2 className="h-4 w-4" aria-hidden />
       </button>
     </li>
   );
