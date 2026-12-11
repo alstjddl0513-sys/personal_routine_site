@@ -481,7 +481,7 @@
 ### cronjob.org 훅이 알림 없이 disabled됨
 - 상황: `/health` ping 되고 있다고 생각했는데 어느 순간 disabled → Render 슬립 반복
 - 원인: cronjob.org는 연속 실패 누적되면 자동 disable. Render 콜드 스타트가 timeout(30s) 넘으면 fail 집계
-- 해결: **History 탭**에서 원인 확인. timeout 45~60s로 올리고 재활성. **Notifications 탭**에 fail 알림 세팅 (Failures in a row 2~3)
+- 해결: **History 탭**에서 원인 확인 후 재활성. timeout은 무료 플랜 최대가 30s라 못 올림 — 대신 5분 주기를 유지해 서버가 안 잠들게 하는 게 핵심(잠든 뒤 첫 핑 한 번만 실패, 그 요청으로 깨어남). **Notifications 탭**에 fail 알림 세팅 (Failures in a row 2~3)으로 꺼지기 전에 알기
 
 ## RSS 수집 (외부 사이트)
 
