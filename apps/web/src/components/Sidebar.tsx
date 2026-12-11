@@ -19,7 +19,9 @@ import { useSyncExternalStore, type ComponentType, type SVGProps } from 'react';
 import { NotifBell } from './NotifBell';
 import { RallyLogo } from './RallyLogo';
 import { ThemeToggle } from './ThemeToggle';
+import { isAuthPath } from '@/lib/auth-paths';
 import { useIsAdmin } from '@/lib/useIsAdmin';
+import { HIT_AREA } from './ui/hitArea';
 
 interface NavChild {
   href: string;
@@ -101,7 +103,7 @@ const STORAGE_KEY = 'rally.sidebar.collapsed';
 
 // 숲색 사이드바(docs/design/rally-dashboard.html) — 전 페이지 공통, 라이트 · 다크 모두 이 톤.
 const SIDE_ICON_BTN =
-  'relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-side-fg transition-colors hover:bg-side-active hover:text-white';
+  'relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-side-fg transition-colors hover:bg-side-active hover:text-white';
 const SIDE_LINK_ACTIVE = 'bg-side-active font-semibold text-white';
 const SIDE_LINK_IDLE = 'text-side-fg hover:bg-side-active/60 hover:text-white';
 
@@ -157,8 +159,8 @@ function writeCollapsed(next: CollapsedMap) {
 }
 
 // 어드민일 때만 설정 위에 '관리자 페이지' 줄(확인 로직은 useIsAdmin — 모바일 더보기와 같이 씀).
-function AdminLink({ active }: { active: boolean }) {
-  const isAdmin = useIsAdmin();
+function AdminLink({ active, initialAdmin }: { active: boolean; initialAdmin: boolean }) {
+  const isAdmin = useIsAdmin(initialAdmin);
   if (!isAdmin) return null;
   return (
     <Link
@@ -209,7 +211,8 @@ function isParentActive(pathname: string, item: NavItem) {
   return isActive(pathname, item.href);
 }
 
-export function Sidebar() {
+// initialAdmin: root layout이 힌트 쿠키(ADMIN_HINT_COOKIE)로 넘김 — 관리자 줄을 첫 그림부터
+export function Sidebar({ initialAdmin = false }: { initialAdmin?: boolean }) {
   const pathname = usePathname();
   // Missing entries = expanded (default). Previously-collapsed groups
   // briefly flash expanded on first paint before hydration swaps in the
@@ -227,6 +230,8 @@ export function Sidebar() {
     else next[href] = true;
     writeCollapsed(next);
   }
+
+  if (isAuthPath(pathname)) return null;
 
   return (
     <aside
@@ -270,7 +275,8 @@ export function Sidebar() {
                     onClick={() => toggle(href)}
                     aria-expanded={!isCollapsed}
                     aria-label={`${label} 하위탭 ${isCollapsed ? '펼치기' : '접기'}`}
-                    className="mr-1.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded text-side-muted hover:bg-white/10 hover:text-white"
+                    // 보이는 칸은 28px, 누르는 자리는 HIT_AREA로 44px
+                    className={`mr-1.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded text-side-muted hover:bg-white/10 hover:text-white ${HIT_AREA}`}
                   >
                     {isCollapsed ? (
                       <ChevronRight className="h-3.5 w-3.5" aria-hidden />
@@ -306,7 +312,10 @@ export function Sidebar() {
 
       {/* 왼쪽: 페이지 이동(관리자·설정) — 위 메뉴와 같은 모양 / 오른쪽: 바로 동작하는 버튼 */}
       <div className="flex flex-col gap-px border-t border-side-line pt-3.5">
-        <AdminLink active={pathname === '/admin' || pathname.startsWith('/admin/')} />
+        <AdminLink
+          active={pathname === '/admin' || pathname.startsWith('/admin/')}
+          initialAdmin={initialAdmin}
+        />
         <div className="flex items-center gap-0.5">
           <Link
             href="/settings"

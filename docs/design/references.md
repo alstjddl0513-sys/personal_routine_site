@@ -295,6 +295,15 @@
 - 글자가 잘리는(`truncate`) 링크는 `::before`가 같이 잘려서 `-my-2.5 py-2.5`로 누르는 자리를 넓힘
 - 그대로: 통계 화면 제목(무엇의 통계인지 · 회사 통계는 기간 세그먼트가 붙어 있음)
 
+**디자인 검수 반영** (2026-12-12, 운영 v1.6.1 기준)
+- 누르는 자리 40px 더: 칩(36px)은 `HIT_AREA_CHIP`(위아래 2px만 — 옆 줄 칩과 안 겹침), 팝오버 ✕는 `POPOVER_CLOSE`, `min-h-9!` 덮어쓰기 금지. 알림 줄 지우기는 🗑 40px
+- 커서: `button:not(:disabled)` · `[role=button]`은 전역 pointer(globals.css base)
+- bg-button 위 글자는 다크에서도 흰색(`dark:text-paper` X — 다크 button이 어두워 대비 부족). bg-primary · bg-alert 위는 다크에서 바탕이 밝아 paper 그대로
+- 인증 화면(/login · /signup · /forgot-password · /auth/* · /unauthorized)엔 사이드바 · 하단 탭 · 하위 탭을 안 그림(`lib/auth-paths.ts`)
+- 마감 숫자 색: 오늘 · 내일 alert · D-2~3 warn · 그 외 기본. 오늘 › 채용 '7일 안 마감'도 가장 가까운 마감으로 같은 기준. 지난 마감은 표 · 모바일 모두 "마감됨"만 흐리게
+- 툴팁은 `title` 대신 `ui/InfoTip`(면접 단계 기준) · 값 글자에 ink-faint 쓰지 않음(우선순위 '하' · 빈 기록 문구 → ink-muted)
+- 부모 loading이 하위 통계까지 덮지 않게 부모 page · loading은 `(index)/` route group에
+
 **채운 버튼(숲색) 규칙** (2026-11-12) — 한 화면에서 **가장 먼저 누를 버튼 하나만** `BUTTON_PRIMARY`(bg-button). 빈 상태의 유일한 행동도 채움. 반복되는 버튼([세트 추가] 등) · 이동 · 보조 · 창 안 [취소]는 테두리
 - 테두리 → 채움으로 바꾼 곳: 운동 기록 첫 사용 안내 [분할 만들기], 블로그 [새 글 가져오기] · 빈 상태 [전체 보기], 학습 · 복습 빈 상태 [전체 보기]
 - 루틴 트래커 "루틴 추가" 글자 버튼 · 입력칸에 남아 있던 zinc 색을 토큰으로

@@ -1,4 +1,4 @@
-import { JobsSkeleton } from '../../components/jobs/JobsSkeleton';
+import { JobsSkeleton } from '../../../components/jobs/JobsSkeleton';
 
 export default function Loading() {
   return (

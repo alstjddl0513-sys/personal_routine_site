@@ -6,25 +6,25 @@ import {
   getWorkoutSessionsByDate,
   getWorkoutSets,
   getWorkoutSplits,
-} from '../../lib/api';
-import { parseISODate, toISODate } from '../../lib/routines-week';
+} from '../../../lib/api';
+import { parseISODate, toISODate } from '../../../lib/routines-week';
 import {
   classifyMuscleGroup,
   GROUP_TABS,
   parseGroupFilter,
   type MuscleGroupFilter,
-} from '../../lib/muscle-groups';
-import { AddExerciseButton } from '../../components/workouts/AddExerciseButton';
+} from '../../../lib/muscle-groups';
+import { AddExerciseButton } from '../../../components/workouts/AddExerciseButton';
 import {
   RestTimer,
   RestTimerMobileButton,
   RestTimerOpenButton,
-} from '../../components/workouts/RestTimer';
-import { WorkoutBoard } from '../../components/workouts/WorkoutBoard';
-import { WorkoutDateNav } from '../../components/workouts/WorkoutDateNav';
-import { WorkoutGroupTabs } from '../../components/workouts/WorkoutGroupTabs';
-import { WorkoutSettingsMenu } from '../../components/workouts/WorkoutSettingsMenu';
-import { Skeleton } from '../../components/Skeleton';
+} from '../../../components/workouts/RestTimer';
+import { WorkoutBoard } from '../../../components/workouts/WorkoutBoard';
+import { WorkoutDateNav } from '../../../components/workouts/WorkoutDateNav';
+import { WorkoutGroupTabs } from '../../../components/workouts/WorkoutGroupTabs';
+import { WorkoutSettingsMenu } from '../../../components/workouts/WorkoutSettingsMenu';
+import { Skeleton } from '../../../components/Skeleton';
 
 function first(raw: string | string[] | undefined): string | undefined {
   return Array.isArray(raw) ? raw[0] : raw;
@@ -39,6 +39,10 @@ async function IfHasExercises({ children }: { children: ReactNode }) {
   const exercises = await getPageExercises();
   return exercises.length > 0 ? children : null;
 }
+
+export const metadata = {
+  title: '운동 기록 · Rally',
+};
 
 export default async function WorkoutsPage({
   searchParams,

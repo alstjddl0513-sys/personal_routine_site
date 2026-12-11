@@ -151,7 +151,7 @@ export function ExerciseCard(props: Props) {
             {props.showMuscle ? `${muscle ?? '기타'} · ` : ''}
             {goal}
             {!hasPrev ? (
-              <span className="text-ink-faint"> · 아직 기록이 없어요</span>
+              <span className="text-ink-muted"> · 아직 기록이 없어요</span>
             ) : pr ? (
               ` · 최고 ${pr.weightKg}kg${pr.reps != null ? ` × ${pr.reps}` : ''} · ${prWhen}`
             ) : null}

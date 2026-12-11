@@ -14,7 +14,7 @@ import { patchCompany } from '../../../lib/api';
 import { useOutsideClick } from '../../../lib/useOutsideClick';
 import { usePopoverPosition } from '../../../lib/usePopoverPosition';
 import { Portal } from '../../ui/Portal';
-import { BUTTON_PRIMARY, BUTTON_TEXT, POPOVER_CARD, POPOVER_INPUT } from './popover-style';
+import { BUTTON_PRIMARY, BUTTON_TEXT, POPOVER_CARD, POPOVER_CLOSE, POPOVER_INPUT } from './popover-style';
 
 // 채용 리포트 지원일 칸 (docs/design/rally-jobs-report-parts.html) — DeadlinePopover 미러. 다른 점:
 // - 값이 date(YYYY-MM-DD) 문자열 그대로 (timestamptz 파싱 불필요)
@@ -164,14 +164,10 @@ function AppliedAtPopoverBody({
       style={{ position: 'fixed', top, left, width: POPOVER_WIDTH, zIndex: 50 }}
       className={`${POPOVER_CARD} gap-2.5! px-4! pt-3.5! pb-4!`}
     >
-      <div className="-mr-2 flex items-center justify-between">
+      {/* ✕는 40px(POPOVER_CLOSE) — -my-1로 줄 높이는 예전 32px 그대로 */}
+      <div className="-my-1 flex items-center justify-between">
         <span className="text-sm font-semibold text-ink-soft">지원일</span>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="닫기"
-          className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-md text-ink-muted hover:bg-row-hover hover:text-ink"
-        >
+        <button type="button" onClick={onClose} aria-label="닫기" className={POPOVER_CLOSE}>
           <X className="h-4 w-4" aria-hidden />
         </button>
       </div>
@@ -199,7 +195,7 @@ function AppliedAtPopoverBody({
         ) : (
           <span />
         )}
-        <button type="button" onClick={save} className={`${BUTTON_PRIMARY} min-h-9!`}>
+        <button type="button" onClick={save} className={BUTTON_PRIMARY}>
           저장
         </button>
       </div>

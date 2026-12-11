@@ -8,6 +8,7 @@ import {
 } from '@repo/shared';
 import { getCompanies, getCompanyTypes } from '../../../lib/api';
 import { Skeleton } from '../../../components/Skeleton';
+import { InfoTip } from '../../../components/ui/InfoTip';
 import {
   INTERVIEW_STAGE_HINT,
   PIPELINE_STAGES,
@@ -111,7 +112,7 @@ export default async function JobsStatisticsPage({
 
   return (
     <div className="min-h-screen bg-paper font-plex text-[15px] leading-normal text-ink tabular-nums">
-      <div className="mx-auto flex max-w-275 flex-col gap-8 px-4 pt-6 pb-16 md:px-10 md:pt-9">
+      <div className="mx-auto flex max-w-310 flex-col gap-8 px-4 pt-6 pb-16 md:px-10 md:pt-9">
         <header className="flex flex-wrap items-end justify-between gap-4">
           <div className="flex flex-col gap-1.5">
             <h1 className="text-[26px] leading-tight font-bold tracking-[-0.01em]">회사 통계</h1>
@@ -385,7 +386,7 @@ function KeyMetrics({
             label="면접 단계"
             value={summary.interviewing}
             dot={SEG.interview}
-            title={INTERVIEW_STAGE_HINT}
+            tip={<InfoTip id="stats-interview-hint" label="면접 단계 기준" lines={[INTERVIEW_STAGE_HINT]} />}
           />
         </SubGroup>
         <SubGroup>
@@ -474,20 +475,21 @@ function SubStat({
   label,
   value,
   dot,
-  title,
+  tip,
 }: {
   label: string;
   value: number;
   /** 위 구성 막대 조각과 같은 색 */
   dot?: string;
-  /** 라벨이 묶는 상태 (툴팁). */
-  title?: string;
+  /** 라벨 옆 ⓘ 말풍선(InfoTip) */
+  tip?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-0.5" title={title}>
-      <span className={`inline-flex items-center gap-1.5 text-sm text-ink-soft ${title ? 'cursor-help' : ''}`}>
+    <div className="flex flex-col gap-0.5">
+      <span className={`inline-flex items-center gap-1.5 text-sm text-ink-soft ${tip ? '-my-0.5' : ''}`}>
         {dot ? <span aria-hidden className={`h-2 w-2 flex-none rounded-full ${dot}`} /> : null}
         {label}
+        {tip}
       </span>
       <strong
         className={`text-xl leading-tight font-semibold ${value === 0 ? 'text-ink-faint' : 'text-ink'} ${dot ? 'pl-3.5' : ''}`}

@@ -1,20 +1,24 @@
 import { unstable_rethrow } from 'next/navigation';
 import { Suspense } from 'react';
-import { HighlightScroller } from '../../components/jobs/HighlightScroller';
-import { JobsClientView } from '../../components/jobs/JobsClientView';
-import { JobsSkeleton } from '../../components/jobs/JobsSkeleton';
+import { HighlightScroller } from '../../../components/jobs/HighlightScroller';
+import { JobsClientView } from '../../../components/jobs/JobsClientView';
+import { JobsSkeleton } from '../../../components/jobs/JobsSkeleton';
 import {
   getCompanies,
   getCompanyEvents,
   getCompanyTypes,
   listDocuments,
-} from '../../lib/api';
+} from '../../../lib/api';
 
 type JobsSearchParams = Awaited<PageProps<'/jobs'>['searchParams']>;
 
 function first(raw: string | string[] | undefined): string | undefined {
   return Array.isArray(raw) ? raw[0] : raw;
 }
+
+export const metadata = {
+  title: '채용 리스트 · Rally',
+};
 
 export default async function JobsPage({ searchParams }: PageProps<'/jobs'>) {
   const sp = await searchParams;

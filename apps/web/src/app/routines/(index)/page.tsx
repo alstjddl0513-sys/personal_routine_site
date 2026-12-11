@@ -4,24 +4,28 @@ import {
   getRoutineChallenges,
   getRoutineChecks,
   getTimeBlocks,
-} from '../../lib/api';
+} from '../../../lib/api';
 import {
   parseISODate,
   todayInSeoul,
   toISODate,
   weekOf,
   type WeekInfo,
-} from '../../lib/routines-week';
-import { ChallengesList } from '../../components/routines/challenges/ChallengesList';
-import { RoutineDayView } from '../../components/routines/RoutineDayView';
-import { RoutineRetro } from '../../components/routines/RoutineRetro';
-import { RoutineTable } from '../../components/routines/RoutineTable';
-import { RoutineWeekNav } from '../../components/routines/RoutineWeekNav';
-import { Skeleton } from '../../components/Skeleton';
+} from '../../../lib/routines-week';
+import { ChallengesList } from '../../../components/routines/challenges/ChallengesList';
+import { RoutineDayView } from '../../../components/routines/RoutineDayView';
+import { RoutineRetro } from '../../../components/routines/RoutineRetro';
+import { RoutineTable } from '../../../components/routines/RoutineTable';
+import { RoutineWeekNav } from '../../../components/routines/RoutineWeekNav';
+import { Skeleton } from '../../../components/Skeleton';
 
 function first(raw: string | string[] | undefined): string | undefined {
   return Array.isArray(raw) ? raw[0] : raw;
 }
+
+export const metadata = {
+  title: '루틴 트래커 · Rally',
+};
 
 export default async function RoutinesPage({
   searchParams,
@@ -62,32 +66,24 @@ async function RoutinesContent({ week }: { week: WeekInfo }) {
   const todayIso = toISODate(todayInSeoul());
 
   return (
+    // 보이는 순서 그대로(order-* 없이). 하루 보기는 모바일만, 표는 데스크톱만이라
+    // 데스크톱: 챌린지 → 표 → 회고 / 모바일: 하루 보기 → 챌린지 → 회고.
     <>
-      {/* 챌린지: 데스크톱 상단(order-1), 모바일 2번째(order-2).
-          "지금 뭐에 도전 중인지" 즉시 인지. */}
-      <div className="order-2 md:order-1">
-        <ChallengesList challenges={challenges} blocks={blocks} />
-      </div>
-
-      {/* 회고: 데스크톱 하단(order-3), 모바일 하단(order-3). 일주일 돌아보는 성격이라
-          체크/챌린지 끝낸 후 마지막에 쓰기 좋음. */}
-      <div className="order-3 md:order-3">
-        <RoutineRetro
-          key={week.from}
-          weekStart={week.from}
-          initialContent={retroContent}
-        />
-      </div>
-
-      {/* 트래커 테이블/DayView — 데스크톱 2번째(md:order-2는 RoutineTable 루트에),
-          모바일 가장 위(order-1는 RoutineDayView 루트에). */}
+      <RoutineDayView blocks={blocks} checks={checks} days={week.days} />
+      {/* "지금 뭐에 도전 중인지" 먼저 보이게 */}
+      <ChallengesList challenges={challenges} blocks={blocks} />
       <RoutineTable
         blocks={blocks}
         checks={checks}
         days={week.days}
         todayIso={todayIso}
       />
-      <RoutineDayView blocks={blocks} checks={checks} days={week.days} />
+      {/* 일주일 돌아보는 글이라 체크 · 챌린지 다음, 맨 끝 */}
+      <RoutineRetro
+        key={week.from}
+        weekStart={week.from}
+        initialContent={retroContent}
+      />
     </>
   );
 }

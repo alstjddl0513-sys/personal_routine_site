@@ -2,7 +2,7 @@
 
 import { Suspense, useState, type SubmitEvent } from 'react';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { createSupabaseBrowserClient } from '@/lib/supabase/client';
 import { GoogleButton, OrDivider } from '@/components/auth/GoogleButton';
 import {
@@ -31,14 +31,13 @@ function LoginShell() {
 }
 
 function LoginForm() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   // Only accept same-origin internal paths — bare `/foo`, never `//host`
   // (protocol-relative) or absolute URLs — so a crafted `?next=` can't
-  // hijack the post-login redirect.
+  // hijack the post-login redirect. 백슬래시도 막음 — 브라우저가 `/\host`를 `//host`로 읽음.
   const rawNext = searchParams.get('next');
   const nextPath =
-    rawNext && rawNext.startsWith('/') && !rawNext.startsWith('//')
+    rawNext && rawNext.startsWith('/') && !rawNext.startsWith('//') && !rawNext.includes('\\')
       ? rawNext
       : '/today';
 
@@ -71,10 +70,10 @@ function LoginForm() {
         setSubmitting(false);
         return;
       }
-      // replace (not push) so back-nav can't return to /login.
-      // refresh so Server Components re-run with the new session cookie.
-      router.replace(nextPath);
-      router.refresh();
+      // 전체 이동 한 번 — router.replace 뒤 바로 router.refresh를 부르면 둘이 겹쳐
+      // '로그인 중'에 멈출 때가 있었음(새로고침하면 풀림). 전체 이동이라 서버가 새 세션
+      // 쿠키로 처음부터 그리고, 버튼은 이동할 때까지 '로그인 중' 그대로.
+      window.location.replace(nextPath);
     } catch {
       setError('연결이 잠깐 끊겼어요. 잠시 후 다시 해보세요.');
       setSubmitting(false);
