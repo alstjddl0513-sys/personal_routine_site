@@ -11,7 +11,8 @@ import { updateSupabaseSession } from '@/lib/supabase/middleware';
 // name follows suit).
 
 // Paths that must be reachable without a session — the auth flow itself,
-// the safety-net unauthorized page, and the pre-signup nickname check.
+// the safety-net unauthorized page, the terms/privacy pages (readable
+// before signing up), and the pre-signup nickname check.
 // /api/proxy/profiles/check-nickname corresponds to the API's @Public()
 // GET /profiles/check-nickname — both layers must let it through.
 const PUBLIC_PATHS = [
@@ -21,6 +22,8 @@ const PUBLIC_PATHS = [
   '/auth/callback',
   '/auth/reset-password',
   '/unauthorized',
+  '/terms',
+  '/privacy',
   '/api/proxy/profiles/check-nickname',
 ];
 
