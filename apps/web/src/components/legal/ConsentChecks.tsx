@@ -6,8 +6,7 @@ import { ArrowUpRight, ChevronDown } from 'lucide-react';
 import type { ConsentState } from '@/lib/legal/consent';
 
 // 가입 · 첫 로그인 동의 화면 공용 — 필수 3개 + 모두 동의하기.
-// 이용약관 [보기 ↗]는 새 탭으로 열어 적던 가입 내용이 사라지지 않게(↗로 페이지가 열린다는 걸 표시).
-// 개인정보는 [내용 보기 ∨]로 그 자리에서 펼침 — 같은 '보기'가 서로 다르게 움직여 헷갈리지 않게 글자와 아이콘을 나눔.
+// [보기]는 새 탭으로 열어 적던 가입 내용이 사라지지 않게.
 // 개인정보 수집·이용은 문서 대신 짧은 안내를 그 자리에서 펼침(전문은 개인정보처리방침 링크).
 export function ConsentChecks({
   value,
@@ -61,7 +60,7 @@ export function ConsentChecks({
             aria-controls="consent-privacy-detail"
             className="inline-flex shrink-0 cursor-pointer items-center gap-0.5 text-[13px] text-ink-muted underline-offset-4 hover:text-ink hover:underline"
           >
-            내용 보기
+            보기
             <ChevronDown className={`h-3.5 w-3.5 transition-transform ${privacyOpen ? 'rotate-180' : ''}`} aria-hidden />
           </button>
         }
@@ -82,8 +81,14 @@ export function ConsentChecks({
           </p>
           <p>
             동의하지 않을 수 있지만, 그러면 가입할 수 없어요. 자세한 내용은{' '}
-            <Link href="/privacy" target="_blank" className="font-semibold text-btn-fg underline-offset-4 hover:underline">
+            {/* 글자만 굵으면 링크인지 모름 — 밑줄 + ↗로 누르면 새 탭에서 열린다는 걸 보임 */}
+            <Link
+              href="/privacy"
+              target="_blank"
+              className="inline-flex items-center gap-0.5 font-semibold text-btn-fg underline underline-offset-4 hover:opacity-80"
+            >
               개인정보처리방침
+              <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
             </Link>
             에서 볼 수 있어요.
           </p>
@@ -134,11 +139,9 @@ function ViewLink({ href }: { href: string }) {
     <Link
       href={href}
       target="_blank"
-      aria-label="이용약관 새 탭에서 보기"
-      className="inline-flex shrink-0 items-center gap-0.5 text-[13px] text-ink-muted underline-offset-4 hover:text-ink hover:underline"
+      className="shrink-0 text-[13px] text-ink-muted underline-offset-4 hover:text-ink hover:underline"
     >
       보기
-      <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
     </Link>
   );
 }
@@ -147,13 +150,13 @@ function ViewLink({ href }: { href: string }) {
 export function LegalLinks({ className = '' }: { className?: string }) {
   return (
     <p className={`text-xs text-ink-faint ${className}`}>
-      <Link href="/terms" className="underline-offset-4 hover:text-ink-muted hover:underline">
+      <Link href="/terms" className="underline underline-offset-4 hover:text-ink-muted">
         이용약관
       </Link>
       <span aria-hidden className="mx-1.5">
         ·
       </span>
-      <Link href="/privacy" className="font-semibold underline-offset-4 hover:text-ink-muted hover:underline">
+      <Link href="/privacy" className="font-semibold underline underline-offset-4 hover:text-ink-muted">
         개인정보처리방침
       </Link>
     </p>
