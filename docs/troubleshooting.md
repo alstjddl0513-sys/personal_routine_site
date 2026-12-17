@@ -292,6 +292,7 @@
 - 상황: 사이드바 클릭·필터 chip·버튼 등 SSR 왕복이 있는 조작 대부분이 1초 언저리. `/learn` DevTools Timing에서 TTFB ~716ms + content download ~402ms
 - 원인: Vercel Function Region 기본값이 `iad1`(Washington). 한국 사용자의 SSR 왕복이 브라우저 → Vercel iad1 → Render Singapore → Supabase Seoul → 역순으로 태평양을 두 번 건넘. 홉당 150-230ms 페널티가 페이지마다 붙음
 - 해결: `apps/web/vercel.json`에 `{"regions":["icn1"]}` 추가 + Vercel 대시보드 Settings → Functions → Function Region을 Seoul로 변경 후 Redeploy. iad1 → icn1 이관으로 SSR TTFB 400ms+ 단축
+- 재측정(2026-12-17, 같은 코드 A/B): v1.7.0을 iad1 프리뷰와 icn1 운영에 띄워 로그인 후 `/learn` HTML을 리전당 2라운드×10회 교차 측정(`fetch` no-store, Resource Timing `responseStart − requestStart`, API 예열). TTFB 중앙값 1228·1213ms → 381·346ms(약 −70%), TTFB+다운로드 약 1.6s → 0.6s(−61%). `/login`(API 없음) curl 20회는 439 → 128ms. 리전 확인은 응답 헤더 `x-vercel-id`의 `엣지::함수`(`icn1::iad1`) — 미들웨어가 바로 응답한 307엔 함수 리전이 안 찍힘
 
 ### /signup에서 `/api/proxy/profiles/check-nickname` 401
 - 상황: /signup 닉네임 필드가 401로 중복검사 실패. 백엔드에 `@Public()`이 있어도
