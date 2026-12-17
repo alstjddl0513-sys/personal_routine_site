@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { updateSupabaseSession } from '@/lib/supabase/middleware';
+import { hasCurrentConsent } from '@/lib/legal/consent';
 
 // Session guard for the whole app. When Supabase env is unset the guard is
 // a no-op so local dev needs no extra config. Once enabled, unauthenticated
@@ -11,7 +12,8 @@ import { updateSupabaseSession } from '@/lib/supabase/middleware';
 // name follows suit).
 
 // Paths that must be reachable without a session — the auth flow itself,
-// the safety-net unauthorized page, and the pre-signup nickname check.
+// the safety-net unauthorized page, the terms/privacy pages (readable
+// before signing up), and the pre-signup nickname check.
 // /api/proxy/profiles/check-nickname corresponds to the API's @Public()
 // GET /profiles/check-nickname — both layers must let it through.
 const PUBLIC_PATHS = [
@@ -21,8 +23,18 @@ const PUBLIC_PATHS = [
   '/auth/callback',
   '/auth/reset-password',
   '/unauthorized',
+  '/terms',
+  '/privacy',
   '/api/proxy/profiles/check-nickname',
 ];
+
+const CONSENT_PATH = '/auth/consent';
+
+// redirect로 바꿔 보낼 때 updateSupabaseSession이 갱신한 세션 쿠키를 잃지 않게 옮겨 담음
+function withCookies(target: NextResponse, source: NextResponse): NextResponse {
+  for (const cookie of source.cookies.getAll()) target.cookies.set(cookie);
+  return target;
+}
 
 function isPublic(pathname: string): boolean {
   return PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
@@ -34,7 +46,22 @@ export async function proxy(req: NextRequest) {
 
   const { pathname, search } = req.nextUrl;
   if (isPublic(pathname)) return response;
-  if (user) return response;
+  if (user) {
+    // 지금 버전 약관에 동의 안 한 로그인 사용자(첫 Google 로그인, 약관 개정 전 가입자)는 화면 요청을
+    // 동의 화면으로 보냄. API는 막지 않음 — 동의 화면의 로그아웃 · 계정 삭제가 API를 씀.
+    if (
+      !hasCurrentConsent(user) &&
+      pathname !== CONSENT_PATH &&
+      !pathname.startsWith('/api/')
+    ) {
+      const consentUrl = req.nextUrl.clone();
+      consentUrl.pathname = CONSENT_PATH;
+      consentUrl.search = '';
+      consentUrl.searchParams.set('next', pathname + search);
+      return withCookies(NextResponse.redirect(consentUrl), response);
+    }
+    return response;
+  }
 
   // API requests: return JSON so client fetches don't try to render HTML.
   if (pathname.startsWith('/api/')) {
