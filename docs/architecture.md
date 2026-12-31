@@ -105,6 +105,7 @@ Render(15분 idle 슬립)와 Vercel(요청마다 다른 인스턴스) 모두 로
 
 ### 도구
 - **pnpm 11 workspace** (대안: npm·Yarn workspace, turbo) — `workspace:*` 안정, 디스크 절약. turbo는 앱 2개 규모엔 이득보다 세팅 부담(Windows에서 실행 차단 이슈도 있었음). PowerShell 실행 정책은 `pnpm.cmd`로 우회
+- **Jest + supertest** (대안: Vitest, Playwright E2E) — NestJS 기본 구성이라 `apps/api`에 이미 설치돼 있어 새 의존성 없음. 로그인 토큰 검증과 채용 저장을 DB·Supabase 없이 검사(JWKS는 테스트 안 로컬 서버, DB는 목). jose가 ESM 전용이라 `tsconfig.spec.json`(CommonJS)으로 jose만 변환. GitHub Actions `test.yml`이 develop·main PR마다 실행
 
 ### UI
 - **@dnd-kit** (대안: react-beautiful-dnd(보관됨), react-dnd, HTML5 DnD) — React 19 호환, 포인터·터치·키보드 지원, headless라 Tailwind 그대로. 시간블록 드래그 재정렬
