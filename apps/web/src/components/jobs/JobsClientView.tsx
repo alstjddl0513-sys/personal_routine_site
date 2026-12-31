@@ -258,18 +258,22 @@ function ColumnsToggle({
   onChange: (next: JobsColumns) => void;
 }) {
   // 눌림 색은 <html data-jobs-columns> 기준 CSS — 새로고침 직후에도 맞게.
+  // 선택 = chip-on 배경 + 안쪽 2px + 700(공용 Segment와 같은 모양). 같은 속성 클래스가 겹치지 않게
+  // 바탕 · 글자색은 on/off에만 둠 — 기본은 '자세히' 선택, compact면 <html> 속성 변형이 덮음.
+  const SELECTED = 'bg-chip-on-bg font-bold text-heading shadow-[inset_0_0_0_2px_var(--rally-chip-on-border)]';
   const options: { value: JobsColumns; label: string; on: string; off: string }[] = [
     {
       value: 'compact',
       label: '간단히',
-      on: '[[data-jobs-columns=compact]_&]:bg-chip-on-bg [[data-jobs-columns=compact]_&]:font-semibold [[data-jobs-columns=compact]_&]:text-chip-on-fg',
-      off: '',
+      // Tailwind가 소스에서 클래스를 찾으므로 변형 클래스는 문자열 그대로 적음(SELECTED와 같은 값).
+      on: '[[data-jobs-columns=compact]_&]:bg-chip-on-bg [[data-jobs-columns=compact]_&]:font-bold [[data-jobs-columns=compact]_&]:text-heading [[data-jobs-columns=compact]_&]:shadow-[inset_0_0_0_2px_var(--rally-chip-on-border)]',
+      off: 'bg-btn-bg text-ink-soft hover:text-ink',
     },
     {
       value: 'full',
       label: '자세히',
-      on: 'bg-chip-on-bg font-semibold text-chip-on-fg',
-      off: '[[data-jobs-columns=compact]_&]:bg-btn-bg [[data-jobs-columns=compact]_&]:font-normal [[data-jobs-columns=compact]_&]:text-ink-soft',
+      on: SELECTED,
+      off: '[[data-jobs-columns=compact]_&]:bg-btn-bg [[data-jobs-columns=compact]_&]:font-normal [[data-jobs-columns=compact]_&]:text-ink-soft [[data-jobs-columns=compact]_&]:shadow-none [[data-jobs-columns=compact]_&]:hover:text-ink',
     },
   ];
   return (
@@ -286,7 +290,7 @@ function ColumnsToggle({
             type="button"
             aria-pressed={active}
             onClick={() => onChange(o.value)}
-            className={`min-h-9 cursor-pointer bg-btn-bg px-3 text-[13px] text-ink-soft hover:text-ink ${i > 0 ? 'border-l border-btn-border' : ''} ${o.on} ${o.off}`}
+            className={`min-h-10 cursor-pointer px-3 text-[13px] outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--rally-chip-on-border)] ${i > 0 ? 'border-l border-btn-border' : ''} ${o.on} ${o.off}`}
           >
             {o.label}
           </button>

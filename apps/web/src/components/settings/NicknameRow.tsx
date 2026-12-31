@@ -132,7 +132,7 @@ export function NicknameRow() {
       stackOnMobile
       icon={User}
       title="닉네임"
-      desc="사이드바와 공유 화면에 표시돼요."
+      desc="오늘 화면 인사말에 보여요."
       end={
         <span className="flex w-full flex-col gap-1.5 md:w-85">
           <span className="flex items-center gap-2">

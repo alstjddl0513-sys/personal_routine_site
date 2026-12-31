@@ -15,7 +15,7 @@ import {
   Shield,
   Sun,
 } from 'lucide-react';
-import { useSyncExternalStore, type ComponentType, type SVGProps } from 'react';
+import { useEffect, useRef, useSyncExternalStore, type ComponentType, type SVGProps } from 'react';
 import { NotifBell } from './NotifBell';
 import { RallyLogo } from './RallyLogo';
 import { ThemeToggle } from './ThemeToggle';
@@ -223,6 +223,19 @@ export function Sidebar({ initialAdmin = false }: { initialAdmin?: boolean }) {
     readCollapsedServer,
   );
 
+  // 창 높이가 낮으면 메뉴 영역만 스크롤되고(스크롤바 숨김) 아래쪽 메뉴가 가려짐 — 복습 · 통계 · 블로그처럼
+  // 아래에 있는 페이지로 오면 지금 있는 메뉴가 안 보이니, 이동할 때마다 그 줄을 메뉴 영역 안으로 당김.
+  // 하위 메뉴를 접어 둔 묶음이면 부모 줄로.
+  const navRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const nav = navRef.current;
+    if (!nav) return;
+    // 부모와 첫 하위 메뉴가 같은 주소면 둘 다 aria-current — 아래쪽(하위 메뉴) 줄 기준
+    const current = nav.querySelectorAll<HTMLElement>('[aria-current="page"]');
+    const target = current[current.length - 1] ?? nav.querySelector<HTMLElement>('[data-parent-active]');
+    target?.scrollIntoView({ block: 'nearest' });
+  }, [pathname, collapsed]);
+
   function toggle(href: string) {
     const current = readCollapsedClient();
     const next = { ...current };
@@ -246,6 +259,7 @@ export function Sidebar({ initialAdmin = false }: { initialAdmin?: boolean }) {
         Rally
       </Link>
       <nav
+        ref={navRef}
         aria-label="주 메뉴"
         className="-mx-1 flex min-h-0 flex-1 flex-col gap-px overflow-y-auto px-1 scrollbar-none [&::-webkit-scrollbar]:hidden"
       >
@@ -257,6 +271,7 @@ export function Sidebar({ initialAdmin = false }: { initialAdmin?: boolean }) {
           return (
             <div key={href} className="flex flex-col gap-0.5">
               <div
+                data-parent-active={parentActive || undefined}
                 className={`flex items-center rounded-md transition-colors ${
                   parentActive ? SIDE_LINK_ACTIVE : SIDE_LINK_IDLE
                 }`}

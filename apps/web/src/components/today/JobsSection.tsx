@@ -43,7 +43,8 @@ export async function JobsSection() {
       title="채용 현황"
       aside={<CardLink href="/jobs">채용 리스트</CardLink>}
     >
-      <dl className="grid grid-cols-4">
+      {/* 칸이 좁을 땐 라벨 길이만큼은 확보(‘면접 단계 ⓘ’가 두 줄로 꺾이지 않게), 넓으면 4등분 */}
+      <dl className="grid grid-cols-[repeat(4,minmax(max-content,1fr))]">
         <Stat label="지원" value={applied} />
         <Stat label="서류 합격" value={docPassed} />
         <Stat
@@ -89,7 +90,7 @@ function Stat({
   return (
     <div className="border-l border-rule px-3 first:border-l-0 first:pl-0 last:pr-0">
       <dt
-        className={`flex items-center gap-0.5 text-[13px] ${warning ? TONE_CLASS[tone] : 'text-ink-muted'} ${tip ? '-my-0.5' : ''}`}
+        className={`flex items-center gap-0.5 text-[13px] whitespace-nowrap ${warning ? TONE_CLASS[tone] : 'text-ink-muted'} ${tip ? '-my-0.5' : ''}`}
       >
         {label}
         {tip}
