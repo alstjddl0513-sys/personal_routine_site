@@ -53,7 +53,7 @@ async function StatsContent() {
   if (summary.total === 0) {
     return (
       <div className="flex flex-col items-center gap-3.5 rounded-lg border border-line bg-surface px-6 py-11 text-center">
-        <p className="text-ink-soft">아직 답한 질문이 없어요.</p>
+        <p className="text-ink-soft">아직 학습한 질문이 없어요.</p>
         <Link
           href="/learn"
           className="inline-flex min-h-10 items-center rounded-md bg-button px-4 text-sm font-semibold text-white hover:opacity-90"

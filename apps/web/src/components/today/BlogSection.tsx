@@ -1,21 +1,7 @@
 import { getBlogPosts, getBlogSources } from '../../lib/api';
+import { formatBlogDate } from '../../lib/blog';
 import { settle } from '../../lib/today-data';
 import { CardLink, CardMessage, LOAD_ERROR_COPY, SectionHead } from './Card';
-
-const dateFmt = new Intl.DateTimeFormat('ko-KR', {
-  month: 'numeric',
-  day: '2-digit',
-  timeZone: 'Asia/Seoul',
-});
-
-// "10. 24." → "10.24"
-function shortDate(iso: string | null): string {
-  if (!iso) return '';
-  const parts = dateFmt.formatToParts(new Date(iso));
-  const m = parts.find((p) => p.type === 'month')?.value;
-  const d = parts.find((p) => p.type === 'day')?.value;
-  return m && d ? `${m}.${d}` : '';
-}
 
 export async function BlogSection() {
   const [posts, sources] = await Promise.all([
@@ -51,7 +37,7 @@ export async function BlogSection() {
                   {nameById.get(p.sourceId) ?? '기술 블로그'}
                 </span>
                 <span className="truncate font-medium">{p.title}</span>
-                <span className="text-sm text-ink-muted">{shortDate(p.publishedAt)}</span>
+                <span className="text-sm text-ink-muted">{formatBlogDate(p.publishedAt ?? p.createdAt)}</span>
               </a>
             </li>
           ))}
