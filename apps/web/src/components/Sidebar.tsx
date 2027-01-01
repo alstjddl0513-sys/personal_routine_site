@@ -15,7 +15,7 @@ import {
   Shield,
   Sun,
 } from 'lucide-react';
-import { useEffect, useRef, useSyncExternalStore, type ComponentType, type SVGProps } from 'react';
+import { useEffect, useRef, useState, type ComponentType, type SVGProps } from 'react';
 import { NotifBell } from './NotifBell';
 import { RallyLogo } from './RallyLogo';
 import { ThemeToggle } from './ThemeToggle';
@@ -99,64 +99,15 @@ const NAV: NavItem[] = [
   },
 ];
 
-const STORAGE_KEY = 'rally.sidebar.collapsed';
-
 // 숲색 사이드바(docs/design/rally-dashboard.html) — 전 페이지 공통, 라이트 · 다크 모두 이 톤.
 const SIDE_ICON_BTN =
   'relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-side-fg transition-colors hover:bg-side-active hover:text-white';
 const SIDE_LINK_ACTIVE = 'bg-side-active font-semibold text-white';
 const SIDE_LINK_IDLE = 'text-side-fg hover:bg-side-active/60 hover:text-white';
 
-// localStorage-backed store for `useSyncExternalStore`. Avoids the
-// setState-in-effect anti-pattern (React 19 warns).
-type CollapsedMap = Record<string, boolean>;
-const EMPTY_COLLAPSED: CollapsedMap = {};
-const collapsedListeners = new Set<() => void>();
-// getSnapshot must return a stable reference — cache by raw string so
-// unchanged localStorage returns the same object across renders.
-let cachedRaw: string | null | undefined;
-let cachedSnapshot: CollapsedMap = EMPTY_COLLAPSED;
-
-function readCollapsedClient(): CollapsedMap {
-  let raw: string | null;
-  try {
-    raw = window.localStorage.getItem(STORAGE_KEY);
-  } catch {
-    return EMPTY_COLLAPSED;
-  }
-  if (raw === cachedRaw) return cachedSnapshot;
-  cachedRaw = raw;
-  if (!raw) {
-    cachedSnapshot = EMPTY_COLLAPSED;
-    return cachedSnapshot;
-  }
-  try {
-    cachedSnapshot = JSON.parse(raw) as CollapsedMap;
-  } catch {
-    cachedSnapshot = EMPTY_COLLAPSED;
-  }
-  return cachedSnapshot;
-}
-
-function readCollapsedServer(): CollapsedMap {
-  return EMPTY_COLLAPSED;
-}
-
-function subscribeCollapsed(callback: () => void) {
-  collapsedListeners.add(callback);
-  return () => {
-    collapsedListeners.delete(callback);
-  };
-}
-
-function writeCollapsed(next: CollapsedMap) {
-  try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-  } catch {}
-  cachedRaw = undefined;
-  cachedSnapshot = next;
-  collapsedListeners.forEach((fn) => fn());
-}
+// 묶음을 직접 접거나 펼친 기록(href → 펼침 여부). 없으면 '지금 있는 묶음만 펼침'.
+type OpenOverrides = Record<string, boolean>;
+const NO_OVERRIDES: OpenOverrides = {};
 
 // 어드민일 때만 설정 위에 '관리자 페이지' 줄(확인 로직은 useIsAdmin — 모바일 더보기와 같이 씀).
 function AdminLink({ active, initialAdmin }: { active: boolean; initialAdmin: boolean }) {
@@ -214,14 +165,13 @@ function isParentActive(pathname: string, item: NavItem) {
 // initialAdmin: root layout이 힌트 쿠키(ADMIN_HINT_COOKIE)로 넘김 — 관리자 줄을 첫 그림부터
 export function Sidebar({ initialAdmin = false }: { initialAdmin?: boolean }) {
   const pathname = usePathname();
-  // Missing entries = expanded (default). Previously-collapsed groups
-  // briefly flash expanded on first paint before hydration swaps in the
-  // localStorage snapshot — acceptable for a rare one-time action.
-  const collapsed = useSyncExternalStore(
-    subscribeCollapsed,
-    readCollapsedClient,
-    readCollapsedServer,
-  );
+  // 창이 낮으면 하위 메뉴가 다 펼쳐진 채로는 아래쪽 메뉴가 가려짐 — 지금 있는 묶음만 펼치고 나머지는 접어 둠.
+  // 직접 접고 펼친 건 그 페이지에 있는 동안만 유지하고, 다른 페이지로 가면 다시 '지금 묶음만 펼침'으로.
+  const [toggled, setToggled] = useState<{ path: string; open: OpenOverrides }>({
+    path: pathname,
+    open: NO_OVERRIDES,
+  });
+  const overrides = toggled.path === pathname ? toggled.open : NO_OVERRIDES;
 
   // 창 높이가 낮으면 메뉴 영역만 스크롤되고(스크롤바 숨김) 아래쪽 메뉴가 가려짐 — 복습 · 통계 · 블로그처럼
   // 아래에 있는 페이지로 오면 지금 있는 메뉴가 안 보이니, 이동할 때마다 그 줄을 메뉴 영역 안으로 당김.
@@ -234,14 +184,10 @@ export function Sidebar({ initialAdmin = false }: { initialAdmin?: boolean }) {
     const current = nav.querySelectorAll<HTMLElement>('[aria-current="page"]');
     const target = current[current.length - 1] ?? nav.querySelector<HTMLElement>('[data-parent-active]');
     target?.scrollIntoView({ block: 'nearest' });
-  }, [pathname, collapsed]);
+  }, [pathname, overrides]);
 
-  function toggle(href: string) {
-    const current = readCollapsedClient();
-    const next = { ...current };
-    if (next[href]) delete next[href];
-    else next[href] = true;
-    writeCollapsed(next);
+  function toggle(href: string, expanded: boolean) {
+    setToggled({ path: pathname, open: { ...overrides, [href]: !expanded } });
   }
 
   if (isAuthPath(pathname)) return null;
@@ -266,7 +212,7 @@ export function Sidebar({ initialAdmin = false }: { initialAdmin?: boolean }) {
         {NAV.map((item) => {
           const { href, label, icon: Icon, children } = item;
           const parentActive = isParentActive(pathname, item);
-          const isCollapsed = !!collapsed[href];
+          const isCollapsed = !(overrides[href] ?? parentActive);
           const showChildren = !!children && !isCollapsed;
           return (
             <div key={href} className="flex flex-col gap-0.5">
@@ -287,7 +233,7 @@ export function Sidebar({ initialAdmin = false }: { initialAdmin?: boolean }) {
                 {children ? (
                   <button
                     type="button"
-                    onClick={() => toggle(href)}
+                    onClick={() => toggle(href, !isCollapsed)}
                     aria-expanded={!isCollapsed}
                     aria-label={`${label} 하위탭 ${isCollapsed ? '펼치기' : '접기'}`}
                     // 보이는 칸은 28px, 누르는 자리는 HIT_AREA로 44px

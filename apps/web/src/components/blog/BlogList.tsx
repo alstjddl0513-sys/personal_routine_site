@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { Check, ExternalLink, RefreshCw, X } from 'lucide-react';
 import type { BlogPost, BlogRefreshResult, BlogSource } from '@repo/shared';
 import { getBlogPosts, refreshBlogPosts } from '../../lib/api';
-import { BLOG_PAGE_SIZE } from '../../lib/blog';
+import { BLOG_PAGE_SIZE, formatBlogDate } from '../../lib/blog';
 import { useBlogLastSeen, useBlogRead } from '../../lib/blog-local';
 import { BUTTON_PRIMARY, BUTTON_SECONDARY } from '../jobs/cells/popover-style';
 import { ChipButton } from '../learn/CategoryFilterChips';
@@ -28,24 +28,6 @@ const FILLED_BTN = `${BUTTON_PRIMARY} shrink-0 gap-1.5 whitespace-nowrap`;
 const SPIN = 'animate-spin motion-reduce:animate-none';
 // 성공·새 글 없음 결과 줄이 머무는 시간
 const RESULT_MS = 5000;
-
-// 서울 날짜 — 올해면 "11월 5일", 아니면 "2025년 3월 2일"
-const seoulParts = new Intl.DateTimeFormat('en-CA', {
-  timeZone: 'Asia/Seoul',
-  year: 'numeric',
-  month: 'numeric',
-  day: 'numeric',
-});
-function seoulYMD(d: Date): [number, number, number] {
-  const p = seoulParts.formatToParts(d);
-  const get = (t: string) => Number(p.find((x) => x.type === t)?.value);
-  return [get('year'), get('month'), get('day')];
-}
-function formatDate(iso: string): string {
-  const [y, m, d] = seoulYMD(new Date(iso));
-  const [thisYear] = seoulYMD(new Date());
-  return y === thisYear ? `${m}월 ${d}일` : `${y}년 ${m}월 ${d}일`;
-}
 
 type Result = { kind: 'done'; data: BlogRefreshResult } | { kind: 'error' };
 
@@ -301,7 +283,7 @@ function PostRow({
         ) : null}
       </span>
       <span className="relative col-start-2 row-start-1 flex flex-row items-center gap-2 pr-5 text-right md:col-start-auto md:row-start-auto md:flex-col md:items-end md:gap-1">
-        <span className="text-[13px] text-ink-muted tabular-nums">{formatDate(post.publishedAt ?? post.createdAt)}</span>
+        <span className="text-[13px] text-ink-muted tabular-nums">{formatBlogDate(post.publishedAt ?? post.createdAt)}</span>
         {read ? (
           <span className="inline-flex items-center gap-1 text-xs text-ink-faint">
             <Check className="h-3 w-3" aria-hidden />
