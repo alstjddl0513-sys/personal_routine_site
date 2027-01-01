@@ -183,6 +183,6 @@ INSERT INTO drizzle.__drizzle_migrations (hash, created_at) VALUES ('0011_manual
 ## 롤백
 
 - **미리 대비가 최선**: 파괴형 마이그 전에 SQL Editor로 백업(대상 테이블 `CREATE TABLE … AS SELECT`)
-- Free 티어 자동 백업 7일 · PITR(시점 복구)은 Pro 전용
+- Free 티어는 자동 백업 없음(일일 백업은 Pro 7일 · Team 14일), PITR(시점 복구)은 유료 플랜 애드온 — 2026-12-31 Supabase 공식 문서 확인
 - 급하면 반대 SQL을 수동 실행(예: UNIQUE 해제 롤백 = `ADD CONSTRAINT … UNIQUE`). 이때 `drizzle.__drizzle_migrations`의 해당 row도 삭제해야 다음 `db:migrate`가 재시도하지 않음
 - 코드만 되돌릴 땐 main에 revert PR (Render·Vercel 자동 재배포). Vercel은 Deployments에서 이전 배포로 즉시 Promote 가능
