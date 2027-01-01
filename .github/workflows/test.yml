@@ -1,0 +1,32 @@
+name: Test
+
+# develop·main으로 가는 PR과 develop 푸시마다 API 테스트를 돌린다.
+# 실제 DB·Supabase·비밀값 없이 도는 테스트만 대상(로그인 토큰 검증, 채용 저장).
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop]
+
+permissions:
+  contents: read
+
+jobs:
+  api:
+    name: API 테스트
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      # 버전은 루트 package.json의 packageManager(pnpm@11.22.0)를 따름
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm --filter api test

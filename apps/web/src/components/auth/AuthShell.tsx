@@ -3,6 +3,7 @@ import { Loader2, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { RallyLogo } from '../RallyLogo';
 import { BUTTON_SECONDARY } from '../jobs/cells/popover-style';
+import { LegalLinks } from '../legal/ConsentChecks';
 
 // 로그인 계열 5화면 공통 (docs/design/rally-auth*.html) — 로그인 · 가입 · 비밀번호 찾기 · 새 비밀번호 · 로그인 필요.
 // 로그인 전 화면이라 사이드바를 덮는 화면(fixed inset-0). 세로로 짧은 창에서도 안 잘리게 스크롤.
@@ -48,6 +49,8 @@ export function AuthShell({
           </div>
           {children}
           {footer ? <p className="text-[13.5px] text-ink-muted">{footer}</p> : null}
+          {/* 로그인 계열 화면 모두 맨 아래 약관 링크 — 가입 전에 읽을 수 있게 */}
+          <LegalLinks className="pt-2" />
         </div>
       </div>
     </div>

@@ -7,6 +7,7 @@ import { randomNickname } from '@/lib/nickname';
 // Supabase가 다시 이 라우트로 redirect. exchangeCodeForSession으로 세션
 // 쿠키를 세팅한 뒤, 최초 로그인이면 랜덤 닉네임으로 profile 자동 생성 후
 // next(기본 /today)로 이동. 실패는 /login?error=oauth로 통합.
+// 약관 동의 전이면(첫 Google 로그인) next로 가는 길에 proxy가 /auth/consent로 돌려보냄.
 
 const MAX_NICKNAME_RETRIES = 5;
 // Render(API)가 잠들어 있으면 깨는 데 30~50초 — 그동안 빈 화면에 멈추지 않게 이만큼만 기다리고

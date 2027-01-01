@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { AccountDeleteRow } from '../../components/settings/AccountDeleteRow';
+import { LegalLinks } from '../../components/legal/ConsentChecks';
 import { BackupButton } from '../../components/settings/BackupButton';
 import { FeedbackRow } from '../../components/settings/FeedbackRow';
 import { LogoutRow } from '../../components/settings/LogoutRow';
@@ -144,7 +145,10 @@ export default function SettingsPage() {
         </div>
 
         {/* 앱 정보 — 로그아웃 줄과 떨어진 맨 아래 가운데(버튼 설명처럼 안 보이게) */}
-        <p className="pt-2 text-center text-xs text-ink-faint">Rally v{APP_VERSION}</p>
+        <div className="flex flex-col items-center gap-1.5 pt-2">
+          <LegalLinks />
+          <p className="text-center text-xs text-ink-faint">Rally v{APP_VERSION}</p>
+        </div>
       </div>
     </div>
   );

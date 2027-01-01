@@ -31,7 +31,7 @@
 - [ ] 이번 릴리스에 새 마이그 SQL이 있나? → 있으면 [3](#3-prod-db-마이그레이션) 진행. 추가형(열 · 표 · 인덱스 추가)이면 **main 병합 전에** — 새 코드가 새 표를 찾다가 오류 나지 않게
 - [ ] Vercel 배포 성공 (Deployments 탭 · production alias 갱신)
 - [ ] Render 배포 성공 (Events 탭 · "Deploy live")
-- [ ] `/health` 응답 `{ "status": "ok", "db": "up" }`
+- [ ] `/health` 응답 `{ "status": "ok", "db": "ok" }` (DB에 못 닿으면 `"db": "error"`)
 - [ ] [배포 확인](#4-배포-확인) 스모크 테스트 + 새 기능 하나 실제 조작
 - [ ] 태그 `vX.Y.Z` push
 - [ ] `docs/todo.md` 이번 릴리스 항목 체크
@@ -183,6 +183,6 @@ INSERT INTO drizzle.__drizzle_migrations (hash, created_at) VALUES ('0011_manual
 ## 롤백
 
 - **미리 대비가 최선**: 파괴형 마이그 전에 SQL Editor로 백업(대상 테이블 `CREATE TABLE … AS SELECT`)
-- Free 티어 자동 백업 7일 · PITR(시점 복구)은 Pro 전용
+- Free 티어는 자동 백업 없음(일일 백업은 Pro 7일 · Team 14일), PITR(시점 복구)은 유료 플랜 애드온 — 2026-12-31 Supabase 공식 문서 확인
 - 급하면 반대 SQL을 수동 실행(예: UNIQUE 해제 롤백 = `ADD CONSTRAINT … UNIQUE`). 이때 `drizzle.__drizzle_migrations`의 해당 row도 삭제해야 다음 `db:migrate`가 재시도하지 않음
 - 코드만 되돌릴 땐 main에 revert PR (Render·Vercel 자동 재배포). Vercel은 Deployments에서 이전 배포로 즉시 Promote 가능

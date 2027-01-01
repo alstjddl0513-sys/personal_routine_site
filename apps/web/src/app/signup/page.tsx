@@ -18,8 +18,12 @@ import {
 import { createSupabaseBrowserClient } from '@/lib/supabase/client';
 import { checkNicknameAvailability, HttpError, upsertMyProfile } from '@/lib/api';
 import { randomNickname } from '@/lib/nickname';
+import { ConsentChecks } from '@/components/legal/ConsentChecks';
+import { consentMetadata, EMPTY_CONSENT, isConsentComplete, type ConsentState } from '@/lib/legal/consent';
 
 // [Google로 계속하기]는 로그인 화면과 같은 GoogleButton — OAuth 콜백에서 신규 유저면 프로필 자동 생성.
+// 약관 동의: 이메일 가입은 아래 체크박스(필수 3개)를 다 켜야 버튼이 켜지고, 동의 기록은 signUp의
+// user_metadata로 함께 저장. Google 가입은 첫 화면 이동 때 proxy가 /auth/consent로 보내 그때 받음.
 // 가입 화면에도 둬서 Google로 가입하려는 사람이 로그인 화면을 찾지 않아도 되게.
 
 type NicknameStatus =
@@ -52,6 +56,7 @@ export default function SignupPage() {
   // 가입 확인 메일을 보낸 주소 — 있으면 폼 대신 "메일을 보냈어요" 안내(전엔 빨간 오류 상자로 떴음)
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [consent, setConsent] = useState<ConsentState>(EMPTY_CONSENT);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(
@@ -94,6 +99,7 @@ export default function SignupPage() {
     nicknameStatus.kind === 'available' &&
     password.length >= 8 &&
     passwordsMatch &&
+    isConsentComplete(consent) &&
     !submitting;
 
   async function handleSubmit(e: SubmitEvent<HTMLFormElement>) {
@@ -102,7 +108,11 @@ export default function SignupPage() {
     setSubmitting(true);
     try {
       const supabase = createSupabaseBrowserClient();
-      const { error: signUpError } = await supabase.auth.signUp({ email, password });
+      const { error: signUpError } = await supabase.auth.signUp({
+        email,
+        password,
+        options: { data: consentMetadata() },
+      });
       if (signUpError) {
         setError(translateAuthError(signUpError.message));
         setSubmitting(false);
@@ -247,6 +257,8 @@ export default function SignupPage() {
           />
           {confirmBad ? <p className="text-[13px] text-alert">비밀번호가 일치하지 않아요.</p> : null}
         </Field>
+
+        <ConsentChecks value={consent} onChange={setConsent} disabled={submitting} />
 
         <button type="submit" disabled={!canSubmit} data-busy={submitting} className={AUTH_PRIMARY}>
           <BusyLabel busy={submitting} idle="회원가입" busyText="가입 중…" />
