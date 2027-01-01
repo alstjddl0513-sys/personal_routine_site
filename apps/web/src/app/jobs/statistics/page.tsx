@@ -71,7 +71,9 @@ function PeriodToggle({ recent }: { recent: boolean }) {
           href={o.href}
           aria-current={o.active ? 'true' : undefined}
           className={`inline-flex min-h-10 items-center px-3.5 text-sm ${i > 0 ? 'border-l border-btn-border' : ''} ${
-            o.active ? 'bg-chip-on-bg font-semibold text-chip-on-fg' : 'bg-btn-bg text-ink-soft hover:text-ink'
+            o.active
+              ? 'bg-chip-on-bg font-bold text-heading shadow-[inset_0_0_0_2px_var(--rally-chip-on-border)]'
+              : 'bg-btn-bg text-ink-soft hover:bg-row-hover hover:text-ink'
           }`}
         >
           {o.label}
