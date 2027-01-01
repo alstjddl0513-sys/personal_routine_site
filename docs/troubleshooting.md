@@ -69,6 +69,7 @@
 **배포**
 - [Render (API)](#render-api)
   - [ERR_UNKNOWN_BUILTIN_MODULE: No such built-in module: node:sqlite](#err_unknown_builtin_module-no-such-built-in-module-nodesqlite)
+  - [main에 병합했는데 Render 자동 배포가 안 뜸](#main에-병합했는데-render-자동-배포가-안-뜸)
   - [Cannot find module '/opt/render/project/src/apps/api/dist/main'](#cannot-find-module-optrenderprojectsrcappsapidistmain)
   - [빌드 실패 ERR_PNPM_NO_MATCHING_VERSION_INSIDE_WORKSPACE](#빌드-실패-err_pnpm_no_matching_version_inside_workspace)
   - [db:migrate가 이미 적용된 이전 마이그부터 재시도 (column already exists)](#dbmigrate가-이미-적용된-이전-마이그부터-재시도-column-already-exists)
@@ -400,6 +401,11 @@
 - 상황: `NODE_VERSION=20.x`로 배포 → Node 설치 직후 죽음
 - 원인: `node:sqlite`는 Node 22.5+ experimental / 24 stable. monorepo 의존 트리에서 이 API를 요구하는 툴이 낮은 Node에서 로드됨. `NODE_VERSION=20.20.2` 같은 존재 안 하는 버전 지정도 fallback 이상하게
 - 해결: `NODE_VERSION=22.11.0`(현 Active LTS) 지정 → **Clear build cache & deploy**
+
+### main에 병합했는데 Render 자동 배포가 안 뜸
+- 상황: v1.7.0 · v1.8.0 · v1.8.1 릴리스에서 main 병합 뒤 Vercel만 배포되고 Render는 소식이 없어 수동으로 배포
+- 원인: Render Auto-Deploy가 "After CI Checks Pass"인데 `test.yml`의 push 대상이 develop뿐이라 main 병합 커밋에 체크가 0개. Render는 체크가 0개면 배포하지 않음(공식 문서)
+- 해결: `test.yml` push 대상에 main 추가. 그래도 안 뜨면 Render → Manual Deploy
 
 ### `Cannot find module '/opt/render/project/src/apps/api/dist/main'`
 - 상황: Render 부팅 시 `node dist/main` 실패. 로컬에선 `pnpm --filter api build` 통과했는데 산출물이 `dist/src/main.js`

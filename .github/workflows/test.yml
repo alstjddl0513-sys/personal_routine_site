@@ -1,12 +1,13 @@
 name: Test
 
-# develop·main으로 가는 PR과 develop 푸시마다 API 테스트를 돌린다.
+# develop·main으로 가는 PR과 develop·main 푸시마다 API 테스트를 돌린다.
+# main 푸시에서도 돌아야 함 — Render가 "체크 통과 후 배포"라서 main 커밋에 체크가 없으면 자동 배포가 안 뜸.
 # 실제 DB·Supabase·비밀값 없이 도는 테스트만 대상(로그인 토큰 검증, 채용 저장).
 on:
   pull_request:
     branches: [develop, main]
   push:
-    branches: [develop]
+    branches: [develop, main]
 
 permissions:
   contents: read
